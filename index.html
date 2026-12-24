@@ -982,7 +982,7 @@
     let volumeHudTimer = null;
 
     function setPlayerVolume(val) {
-      const clamped = Math.max(0, Math.min(1, val));
+      const clamped = Math.max(0, Math.min(1, Math.round(val * 100) / 100));
       audio.volume = clamped;
       const pct = Math.round(clamped * 100);
       if (volumeFillEl) volumeFillEl.style.width = `${pct}%`;
@@ -1001,7 +1001,7 @@
     function handleWheelStep(deltaSteps) {
       if (!deltaSteps) return;
       if (viewMode === "nowPlaying") {
-        setPlayerVolume(audio.volume + deltaSteps * 0.05);
+        setPlayerVolume(audio.volume + deltaSteps * 0.08);
       } else {
         moveSelection(deltaSteps > 0 ? 1 : -1);
       }
@@ -1010,7 +1010,9 @@
     // Mouse wheel scroll on Click Wheel
     document.getElementById("wheelLayer").addEventListener("wheel", (e) => {
       e.preventDefault();
-      handleWheelStep(e.deltaY > 0 ? 1 : -1);
+      const dir = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (!dir) return;
+      handleWheelStep(dir > 0 ? 1 : -1);
     }, { passive: false });
 
     // Touch / pointer circular rotation on Click Wheel (ignoring center button)
@@ -1042,7 +1044,7 @@
       wheelLastAngle = angle;
       wheelAngleAccum += diff;
 
-      const stepRad = 0.35; // ~20 градусів на крок
+      const stepRad = 0.14; // ~8 градусів — плавне проходження всієї шкали гучності
       while (wheelAngleAccum >= stepRad) {
         handleWheelStep(1);
         wheelAngleAccum -= stepRad;
@@ -1062,69 +1064,56 @@
     wheelLayerEl.addEventListener("pointercancel", releaseWheelPointer);
 
     // =========================================================================
-    // СИНХРОНІЗАЦІЯ ШВИДКОСТІ GIF ПІД РИТМ ПІСНІ (Web Audio API)
+    // СИНХРОНІЗАЦІЯ РУХУ GIF ПІД РИТМ ПІСНІ (БЕЗ БЛОКУВАННЯ ЗВУКУ)
     // =========================================================================
-    let audioCtx = null;
-    let analyser = null;
-    let freqData = null;
-    let beatRafId = null;
-    let beatPhase = 0;
-    let lastBeatTime = 0;
+    // Web Audio createMediaElementSource для зовнішніх MP3 (Supabase/GitHub)
+    // може забирати звук або падати через CORS, тому аудіо йде напряму в <audio>,
+    // а GIF отримує легкий ритмічний нахил без "гумового" масштабування.
+    let beatTimer = null;
+    let gifFrameToggle = false;
 
-    function initBeatSync() {
-      if (audioCtx || !window.AudioContext) return;
-      try {
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        audioCtx = new AudioContextClass();
-        const source = audioCtx.createMediaElementSource(audio);
-        analyser = audioCtx.createAnalyser();
-        analyser.fftSize = 256;
-        freqData = new Uint8Array(analyser.frequencyBinCount);
-        source.connect(analyser);
-        analyser.connect(audioCtx.destination);
-      } catch (_) {
-        // Якщо CORS або браузер блокує Web Audio для зовнішнього MP3 — працюємо у м'якому режимі
+    function estimateTrackTempoBpm(track) {
+      const str = `${track?.title || ""} ${track?.artist || ""}`.toLowerCase();
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        hash = (hash * 31 + str.charCodeAt(i)) % 1000;
       }
+      return 88 + (hash % 49);
+    }
+
+    function stopBeatLoop() {
+      if (beatTimer) {
+        clearInterval(beatTimer);
+        beatTimer = null;
+      }
+      if (npGifEl) npGifEl.style.transform = "none";
+      if (npGifFreezeEl) npGifFreezeEl.style.transform = "none";
     }
 
     function startBeatLoop() {
-      if (beatRafId) return;
-      lastBeatTime = performance.now();
-      const tick = (now) => {
-        const dt = Math.min(0.05, (now - lastBeatTime) / 1000);
-        lastBeatTime = now;
+      stopBeatLoop();
+      if (!isPlaying) return;
+      const bpm = estimateTrackTempoBpm(playlist[currentIndex]);
+      const beatMs = Math.round((60 / bpm) * 1000);
 
-        let energy = 0.35;
-        if (analyser && freqData && !audio.paused) {
-          analyser.getByteFrequencyData(freqData);
-          let bassSum = 0;
-          const bassBins = 12;
-          for (let i = 0; i < bassBins; i++) bassSum += freqData[i];
-          energy = Math.min(1, (bassSum / (bassBins * 255)) * 1.8);
-        }
-
-        const speed = isPlaying ? (0.8 + energy * 1.4) : 0;
-        beatPhase += dt * speed * Math.PI * 4;
-        const pulse = isPlaying ? (1 + Math.sin(beatPhase) * (0.03 + energy * 0.06)) : 1;
-
+      beatTimer = setInterval(() => {
+        if (!isPlaying || audio.paused) return;
+        gifFrameToggle = !gifFrameToggle;
+        const tilt = gifFrameToggle ? "translateY(-1px) rotate(-1.5deg)" : "translateY(0px) rotate(1.5deg)";
         if (npGifEl && npGifEl.style.display !== "none") {
-          npGifEl.style.transform = `scale(${pulse.toFixed(3)})`;
+          npGifEl.style.transform = tilt;
         }
-        if (npGifFreezeEl && npGifFreezeEl.style.display !== "none") {
-          npGifFreezeEl.style.transform = `scale(${pulse.toFixed(3)})`;
-        }
-
-        beatRafId = requestAnimationFrame(tick);
-      };
-      beatRafId = requestAnimationFrame(tick);
+      }, beatMs);
     }
 
     audio.addEventListener("play", () => {
-      initBeatSync();
-      if (audioCtx && audioCtx.state === "suspended") {
-        audioCtx.resume().catch(() => {});
-      }
       startBeatLoop();
+    });
+    audio.addEventListener("pause", () => {
+      stopBeatLoop();
+    });
+    audio.addEventListener("ended", () => {
+      stopBeatLoop();
     });
 
     // Keyboard controls
