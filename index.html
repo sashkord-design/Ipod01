@@ -387,13 +387,16 @@
     .btn-prev { left: 0; top: 26%; width: 28%; height: 48%; }
     .btn-next { right: 0; top: 26%; width: 28%; height: 48%; }
 
-    .btn-center {
+.btn-center {
       top: 30%;
       left: 30%;
       width: 40%;
       height: 40%;
       border-radius: 50%;
       z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .center-fallback {
@@ -489,6 +492,50 @@
       min-height: 14px;
       text-align: center;
     }
+
+    .volume-hud {
+      position: absolute;
+      left: 12%;
+      right: 12%;
+      bottom: 10px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid #b2ebeb;
+      border-radius: 6px;
+      padding: 5px 8px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+      display: none;
+      flex-direction: column;
+      gap: 3px;
+      z-index: 8;
+    }
+
+    .volume-hud.visible {
+      display: flex;
+    }
+
+    .volume-hud-label {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--turquoise-dark);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .volume-hud-track {
+      width: 100%;
+      height: 6px;
+      background: #e6f7f7;
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid #b2ebeb;
+    }
+
+    .volume-hud-fill {
+      height: 100%;
+      width: 80%;
+      background: linear-gradient(90deg, #00c4c4, #009999);
+      transition: width 0.08s linear;
+    }
   </style>
 </head>
 <body>
@@ -533,6 +580,16 @@
           </div>
         </div>
       </div>
+      <!-- Індикатор гучності при прокручуванні колеса -->
+      <div class="volume-hud" id="volumeHud">
+        <div class="volume-hud-label">
+          <span>VOLUME</span>
+          <span id="volumePct">80%</span>
+        </div>
+        <div class="volume-hud-track">
+          <div class="volume-hud-fill" id="volumeFill"></div>
+        </div>
+      </div>
     </div>
 
     <!-- Ваш файл Ipod.png з прозорим екраном -->
@@ -566,11 +623,7 @@
 
 
 
-  <div class="upload-panel">
-    <button class="upload-btn" id="btnAddTrack" type="button">+ Додати трек</button>
-    <input type="file" id="fileInput" accept="audio/mpeg,audio/mp3,audio/*" />
-  </div>
-  <div class="upload-status" id="uploadStatus"></div>
+  <input type="file" id="fileInput" accept="audio/mpeg,audio/mp3,audio/*" />
 
   <audio id="audioPlayer" preload="metadata"></audio>
 
@@ -917,24 +970,162 @@
     document.getElementById("btnNext").addEventListener("click", nextTrack);
     document.getElementById("btnPrev").addEventListener("click", prevTrack);
 
-    document.getElementById("btnCenter").addEventListener("click", () => {
-      if (viewMode === "list") {
-        playTrack(selectedIndex);
-        setViewMode("nowPlaying");
-      } else {
-        togglePlayPause();
-      }
+    document.getElementById("btnCenter").addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (fileInput) fileInput.click();
     });
+
+    // Гучність і прокрутка колеса (миша + тач-обертання по колу)
+    const volumeHudEl = document.getElementById("volumeHud");
+    const volumeFillEl = document.getElementById("volumeFill");
+    const volumePctEl = document.getElementById("volumePct");
+    let volumeHudTimer = null;
+
+    function setPlayerVolume(val) {
+      const clamped = Math.max(0, Math.min(1, val));
+      audio.volume = clamped;
+      const pct = Math.round(clamped * 100);
+      if (volumeFillEl) volumeFillEl.style.width = `${pct}%`;
+      if (volumePctEl) volumePctEl.textContent = `${pct}%`;
+      if (volumeHudEl) {
+        volumeHudEl.classList.add("visible");
+        clearTimeout(volumeHudTimer);
+        volumeHudTimer = setTimeout(() => {
+          volumeHudEl.classList.remove("visible");
+        }, 1200);
+      }
+    }
+    setPlayerVolume(0.8);
+    if (volumeHudEl) volumeHudEl.classList.remove("visible");
+
+    function handleWheelStep(deltaSteps) {
+      if (!deltaSteps) return;
+      if (viewMode === "nowPlaying") {
+        setPlayerVolume(audio.volume + deltaSteps * 0.05);
+      } else {
+        moveSelection(deltaSteps > 0 ? 1 : -1);
+      }
+    }
 
     // Mouse wheel scroll on Click Wheel
     document.getElementById("wheelLayer").addEventListener("wheel", (e) => {
       e.preventDefault();
-      if (viewMode === "list") {
-        moveSelection(e.deltaY > 0 ? 1 : -1);
-      } else {
-        audio.currentTime = Math.max(0, Math.min(audio.duration || 0, audio.currentTime + (e.deltaY > 0 ? 5 : -5)));
-      }
+      handleWheelStep(e.deltaY > 0 ? 1 : -1);
     }, { passive: false });
+
+    // Touch / pointer circular rotation on Click Wheel (ignoring center button)
+    const wheelLayerEl = document.getElementById("wheelLayer");
+    let wheelLastAngle = null;
+    let wheelAngleAccum = 0;
+    let wheelActivePointer = null;
+
+    function getWheelAngle(clientX, clientY) {
+      const rect = wheelLayerEl.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      return Math.atan2(clientY - cy, clientX - cx);
+    }
+
+    wheelLayerEl.addEventListener("pointerdown", (e) => {
+      if (e.target && e.target.closest("#btnCenter")) return;
+      wheelActivePointer = e.pointerId;
+      wheelLastAngle = getWheelAngle(e.clientX, e.clientY);
+      wheelAngleAccum = 0;
+    });
+
+    wheelLayerEl.addEventListener("pointermove", (e) => {
+      if (wheelActivePointer !== e.pointerId || wheelLastAngle === null) return;
+      const angle = getWheelAngle(e.clientX, e.clientY);
+      let diff = angle - wheelLastAngle;
+      if (diff > Math.PI) diff -= Math.PI * 2;
+      if (diff < -Math.PI) diff += Math.PI * 2;
+      wheelLastAngle = angle;
+      wheelAngleAccum += diff;
+
+      const stepRad = 0.35; // ~20 градусів на крок
+      while (wheelAngleAccum >= stepRad) {
+        handleWheelStep(1);
+        wheelAngleAccum -= stepRad;
+      }
+      while (wheelAngleAccum <= -stepRad) {
+        handleWheelStep(-1);
+        wheelAngleAccum += stepRad;
+      }
+    });
+
+    const releaseWheelPointer = () => {
+      wheelActivePointer = null;
+      wheelLastAngle = null;
+      wheelAngleAccum = 0;
+    };
+    wheelLayerEl.addEventListener("pointerup", releaseWheelPointer);
+    wheelLayerEl.addEventListener("pointercancel", releaseWheelPointer);
+
+    // =========================================================================
+    // СИНХРОНІЗАЦІЯ ШВИДКОСТІ GIF ПІД РИТМ ПІСНІ (Web Audio API)
+    // =========================================================================
+    let audioCtx = null;
+    let analyser = null;
+    let freqData = null;
+    let beatRafId = null;
+    let beatPhase = 0;
+    let lastBeatTime = 0;
+
+    function initBeatSync() {
+      if (audioCtx || !window.AudioContext) return;
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+        const source = audioCtx.createMediaElementSource(audio);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        freqData = new Uint8Array(analyser.frequencyBinCount);
+        source.connect(analyser);
+        analyser.connect(audioCtx.destination);
+      } catch (_) {
+        // Якщо CORS або браузер блокує Web Audio для зовнішнього MP3 — працюємо у м'якому режимі
+      }
+    }
+
+    function startBeatLoop() {
+      if (beatRafId) return;
+      lastBeatTime = performance.now();
+      const tick = (now) => {
+        const dt = Math.min(0.05, (now - lastBeatTime) / 1000);
+        lastBeatTime = now;
+
+        let energy = 0.35;
+        if (analyser && freqData && !audio.paused) {
+          analyser.getByteFrequencyData(freqData);
+          let bassSum = 0;
+          const bassBins = 12;
+          for (let i = 0; i < bassBins; i++) bassSum += freqData[i];
+          energy = Math.min(1, (bassSum / (bassBins * 255)) * 1.8);
+        }
+
+        const speed = isPlaying ? (0.8 + energy * 1.4) : 0;
+        beatPhase += dt * speed * Math.PI * 4;
+        const pulse = isPlaying ? (1 + Math.sin(beatPhase) * (0.03 + energy * 0.06)) : 1;
+
+        if (npGifEl && npGifEl.style.display !== "none") {
+          npGifEl.style.transform = `scale(${pulse.toFixed(3)})`;
+        }
+        if (npGifFreezeEl && npGifFreezeEl.style.display !== "none") {
+          npGifFreezeEl.style.transform = `scale(${pulse.toFixed(3)})`;
+        }
+
+        beatRafId = requestAnimationFrame(tick);
+      };
+      beatRafId = requestAnimationFrame(tick);
+    }
+
+    audio.addEventListener("play", () => {
+      initBeatSync();
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      startBeatLoop();
+    });
 
     // Keyboard controls
     document.addEventListener("keydown", (e) => {
@@ -975,7 +1166,6 @@
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
       : null;
 
-    const btnAddTrack = document.getElementById("btnAddTrack");
     const fileInput = document.getElementById("fileInput");
     const uploadStatus = document.getElementById("uploadStatus");
 
@@ -1014,8 +1204,7 @@
       }
     }
 
-    if (btnAddTrack && fileInput) {
-      btnAddTrack.addEventListener("click", () => fileInput.click());
+    if (fileInput) {
 
       fileInput.addEventListener("change", async (e) => {
         const file = e.target.files && e.target.files[0];
@@ -1025,7 +1214,6 @@
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
         const storagePath = `${Date.now()}_${safeName}`;
 
-        btnAddTrack.disabled = true;
         setUploadStatus(`Завантаження "${title}"...`);
 
         try {
@@ -1060,7 +1248,6 @@
           console.error(err);
           setUploadStatus(`Помилка: ${err.message || "не вдалося завантажити"}`);
         } finally {
-          btnAddTrack.disabled = false;
           fileInput.value = "";
         }
       });
