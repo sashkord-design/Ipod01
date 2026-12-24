@@ -434,7 +434,7 @@
           <div class="np-title" id="npTitle">Оберіть трек</div>
           <div class="np-artist" id="npArtist">—</div>
           <div class="np-badge" id="npCounter">0 з 0</div>
-          <div class="np-badge" id="npStatus" style="color:#b91c1c;"></div>
+          <div class="np-badge" id="npStatus" style="color:var(--turquoise);"></div>
         </div>
         <div class="progress-wrap">
           <div class="progress-bar" id="progressBar" title="Клікніть для перемотки">
@@ -476,15 +476,7 @@
     </div>
   </div>
 
-  <div class="controls-panel">
-    <button class="action-btn" id="uploadBtn">＋ Додати MP3 файли</button>
-    <button class="action-btn active" id="shuffleBtn">🔀 Випадковий: УВІМК</button>
-    <input type="file" id="fileInput" accept="audio/*" multiple />
-  </div>
 
-  <div class="hint">
-    Керуйте колесом миші, клавішами <b>↑ ↓ ← →</b>, <b>Enter</b> / <b>Space</b> або кнопками на колесі iPod.
-  </div>
 
   <audio id="audioPlayer" preload="metadata"></audio>
 
@@ -533,9 +525,6 @@
     const currentTimeEl = document.getElementById("currentTime");
     const durationTimeEl = document.getElementById("durationTime");
 
-    const shuffleBtn = document.getElementById("shuffleBtn");
-    const uploadBtn = document.getElementById("uploadBtn");
-    const fileInput = document.getElementById("fileInput");
 
     // Розумний розбір імені файлу (Виконавець. Назва або Виконавець - Назва)
     function parseTrackFilename(filename) {
@@ -649,8 +638,8 @@
       currentIndex = (idx + playlist.length) % playlist.length;
       selectedIndex = currentIndex;
       const track = playlist[currentIndex];
-      npStatusEl.textContent = "Завантаження...";
-      audio.src = track.src;
+      npStatusEl.textContent = "Loading...";
+      audio.src = encodeURI(track.src);
       audio.load();
       audio.play().then(() => {
         isPlaying = true;
@@ -658,8 +647,10 @@
         updateNowPlayingUI();
         renderPlaylist();
       }).catch((err) => {
-        isPlaying = false;
-        npStatusEl.textContent = err && err.name ? `Помилка: ${err.name}` : "Не вдалося запустити";
+        if (audio.paused) {
+          isPlaying = false;
+          npStatusEl.textContent = err && err.name ? `Error: ${err.name}` : "Playback error";
+        }
         updateNowPlayingUI();
         renderPlaylist();
       });
@@ -726,15 +717,26 @@
       durationTimeEl.textContent = formatTime(audio.duration);
     });
 
+    audio.addEventListener("canplay", () => {
+      if (!audio.error) npStatusEl.textContent = "";
+    });
+
+    audio.addEventListener("playing", () => {
+      isPlaying = true;
+      npStatusEl.textContent = "";
+      updateNowPlayingUI();
+      renderPlaylist();
+    });
+
     audio.addEventListener("error", () => {
       const errCode = audio.error ? audio.error.code : 0;
       const map = {
-        1: "Перервано",
-        2: "Помилка мережі/шляху",
-        3: "Помилка декодування",
-        4: "Формат/джерело не підтримується"
+        1: "Aborted",
+        2: "Network error",
+        3: "Decode error",
+        4: "Unsupported format"
       };
-      npStatusEl.textContent = map[errCode] || `Код помилки: ${errCode}`;
+      npStatusEl.textContent = map[errCode] || `Error ${errCode}`;
       isPlaying = false;
       updateNowPlayingUI();
     });
@@ -803,37 +805,6 @@
       } else if (e.key === "Escape") {
         setViewMode("list");
       }
-    });
-
-    // Shuffle toggle
-    shuffleBtn.addEventListener("click", () => {
-      isShuffle = !isShuffle;
-      shuffleBtn.classList.toggle("active", isShuffle);
-      shuffleBtn.textContent = isShuffle ? "🔀 Випадковий: УВІМК" : "🔀 Випадковий: ВИМК";
-      updateNowPlayingUI();
-    });
-
-    // Local MP3 upload for instant testing
-    uploadBtn.addEventListener("click", () => fileInput.click());
-
-    fileInput.addEventListener("change", (e) => {
-      const files = Array.from(e.target.files || []);
-      if (!files.length) return;
-
-      const firstNewIndex = playlist.length;
-      files.forEach((file) => {
-        const meta = parseTrackFilename(file.name);
-        playlist.push({
-          title: meta.title,
-          artist: meta.artist,
-          src: URL.createObjectURL(file)
-        });
-      });
-
-      headerTitleEl.textContent = `iPod (${playlist.length})`;
-      renderPlaylist();
-      setViewMode("nowPlaying");
-      playTrack(firstNewIndex);
     });
 
     // Initialize
