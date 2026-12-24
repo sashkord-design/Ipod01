@@ -219,22 +219,39 @@
       color: #ffffff;
     }
 
+    .np-status {
+      min-height: 14px;
+      line-height: 14px;
+      color: var(--turquoise);
+      visibility: hidden;
+    }
+
+    .np-status.visible {
+      visibility: visible;
+    }
+
     .np-gif-wrap {
       flex: 1;
       display: flex;
       align-items: center;
       justify-content: center;
       min-height: 0;
-      padding: 4px 0;
+      padding: 2px 0;
     }
 
     .np-gif {
-      height: 74px;
+      height: 62px;
       width: auto;
       max-height: 100%;
       object-fit: contain;
       image-rendering: pixelated;
       pointer-events: none;
+      opacity: 0;
+      transition: opacity 2s ease;
+    }
+
+    .np-gif.fade-in {
+      opacity: 1;
     }
 
     /* Now playing view */
@@ -457,10 +474,10 @@
           <div class="np-title" id="npTitle">Оберіть трек</div>
           <div class="np-artist" id="npArtist">—</div>
           <div class="np-badge" id="npCounter">0 з 0</div>
-          <div class="np-badge" id="npStatus" style="color:var(--turquoise);"></div>
+          <div class="np-badge np-status" id="npStatus"></div>
         </div>
         <div class="np-gif-wrap">
-          <img src="girl_dumbbells.gif" alt="" class="np-gif" draggable="false" />
+          <img src="girl_dumbbells.gif" alt="" id="npGif" class="np-gif" draggable="false" />
         </div>
         <div class="progress-wrap">
           <div class="progress-bar" id="progressBar" title="Клікніть для перемотки">
@@ -546,6 +563,7 @@
     const npArtistEl = document.getElementById("npArtist");
     const npCounterEl = document.getElementById("npCounter");
     const npStatusEl = document.getElementById("npStatus");
+    const npGifEl = document.getElementById("npGif");
     const progressBarEl = document.getElementById("progressBar");
     const progressFillEl = document.getElementById("progressFill");
     const currentTimeEl = document.getElementById("currentTime");
@@ -645,6 +663,7 @@
         trackListEl.style.display = "none";
         nowPlayingEl.classList.add("active");
         headerTitleEl.textContent = "Зараз грає";
+        triggerGifFadeIn();
       } else {
         trackListEl.style.display = "block";
         nowPlayingEl.classList.remove("active");
@@ -663,23 +682,38 @@
       shuffleIndicatorEl.style.opacity = isShuffle ? "1" : "0.25";
     }
 
+    function setStatus(text) {
+      npStatusEl.textContent = text || "";
+      npStatusEl.classList.toggle("visible", Boolean(text));
+    }
+
+    function triggerGifFadeIn() {
+      if (!npGifEl) return;
+      npGifEl.classList.remove("fade-in");
+      void npGifEl.offsetWidth;
+      requestAnimationFrame(() => {
+        npGifEl.classList.add("fade-in");
+      });
+    }
+
     function playTrack(idx) {
       if (!playlist.length) return;
       currentIndex = (idx + playlist.length) % playlist.length;
       selectedIndex = currentIndex;
       const track = playlist[currentIndex];
-      npStatusEl.textContent = "Loading...";
+      setStatus("Loading...");
+      triggerGifFadeIn();
       audio.src = encodeURI(track.src);
       audio.load();
       audio.play().then(() => {
         isPlaying = true;
-        npStatusEl.textContent = "";
+        setStatus("");
         updateNowPlayingUI();
         renderPlaylist();
       }).catch((err) => {
         if (audio.paused) {
           isPlaying = false;
-          npStatusEl.textContent = err && err.name ? `Error: ${err.name}` : "Playback error";
+          setStatus(err && err.name ? `Error: ${err.name}` : "Playback error");
         }
         updateNowPlayingUI();
         renderPlaylist();
@@ -748,12 +782,12 @@
     });
 
     audio.addEventListener("canplay", () => {
-      if (!audio.error) npStatusEl.textContent = "";
+      if (!audio.error) setStatus("");
     });
 
     audio.addEventListener("playing", () => {
       isPlaying = true;
-      npStatusEl.textContent = "";
+      setStatus("");
       updateNowPlayingUI();
       renderPlaylist();
     });
@@ -766,7 +800,7 @@
         3: "Decode error",
         4: "Unsupported format"
       };
-      npStatusEl.textContent = map[errCode] || `Error ${errCode}`;
+      setStatus(map[errCode] || `Error ${errCode}`);
       isPlaying = false;
       updateNowPlayingUI();
     });
