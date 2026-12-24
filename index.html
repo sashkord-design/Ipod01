@@ -434,6 +434,7 @@
           <div class="np-title" id="npTitle">Оберіть трек</div>
           <div class="np-artist" id="npArtist">—</div>
           <div class="np-badge" id="npCounter">0 з 0</div>
+          <div class="np-badge" id="npStatus" style="color:#b91c1c;"></div>
         </div>
         <div class="progress-wrap">
           <div class="progress-bar" id="progressBar" title="Клікніть для перемотки">
@@ -526,6 +527,7 @@
     const npTitleEl = document.getElementById("npTitle");
     const npArtistEl = document.getElementById("npArtist");
     const npCounterEl = document.getElementById("npCounter");
+    const npStatusEl = document.getElementById("npStatus");
     const progressBarEl = document.getElementById("progressBar");
     const progressFillEl = document.getElementById("progressFill");
     const currentTimeEl = document.getElementById("currentTime");
@@ -647,13 +649,17 @@
       currentIndex = (idx + playlist.length) % playlist.length;
       selectedIndex = currentIndex;
       const track = playlist[currentIndex];
+      npStatusEl.textContent = "Завантаження...";
       audio.src = track.src;
+      audio.load();
       audio.play().then(() => {
         isPlaying = true;
+        npStatusEl.textContent = "";
         updateNowPlayingUI();
         renderPlaylist();
-      }).catch(() => {
+      }).catch((err) => {
         isPlaying = false;
+        npStatusEl.textContent = err && err.name ? `Помилка: ${err.name}` : "Не вдалося запустити";
         updateNowPlayingUI();
         renderPlaylist();
       });
@@ -714,6 +720,23 @@
       progressFillEl.style.width = `${pct}%`;
       currentTimeEl.textContent = formatTime(audio.currentTime);
       durationTimeEl.textContent = formatTime(audio.duration);
+    });
+
+    audio.addEventListener("loadedmetadata", () => {
+      durationTimeEl.textContent = formatTime(audio.duration);
+    });
+
+    audio.addEventListener("error", () => {
+      const errCode = audio.error ? audio.error.code : 0;
+      const map = {
+        1: "Перервано",
+        2: "Помилка мережі/шляху",
+        3: "Помилка декодування",
+        4: "Формат/джерело не підтримується"
+      };
+      npStatusEl.textContent = map[errCode] || `Код помилки: ${errCode}`;
+      isPlaying = false;
+      updateNowPlayingUI();
     });
 
     audio.addEventListener("ended", nextTrack);
@@ -797,6 +820,7 @@
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
 
+      const firstNewIndex = playlist.length;
       files.forEach((file) => {
         const meta = parseTrackFilename(file.name);
         playlist.push({
@@ -808,7 +832,8 @@
 
       headerTitleEl.textContent = `iPod (${playlist.length})`;
       renderPlaylist();
-      updateNowPlayingUI();
+      setViewMode("nowPlaying");
+      playTrack(firstNewIndex);
     });
 
     // Initialize
