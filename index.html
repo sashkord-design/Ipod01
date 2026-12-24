@@ -209,11 +209,30 @@
       gap: 6px;
     }
 
-    .playing-gif {
-      height: 22px;
-      width: auto;
-      object-fit: contain;
+    .playing-dot {
+      font-size: 10px;
+      color: var(--turquoise-dark);
       flex-shrink: 0;
+    }
+
+    .track-item.selected .playing-dot {
+      color: #ffffff;
+    }
+
+    .np-gif-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+      padding: 4px 0;
+    }
+
+    .np-gif {
+      height: 74px;
+      width: auto;
+      max-height: 100%;
+      object-fit: contain;
       image-rendering: pixelated;
       pointer-events: none;
     }
@@ -224,7 +243,7 @@
       display: none;
       flex-direction: column;
       justify-content: space-between;
-      padding: 20px 12px 10px;
+      padding: 16px 12px 8px;
       background: #ffffff;
       text-align: center;
     }
@@ -236,8 +255,8 @@
     .np-meta {
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      margin-top: 8px;
+      gap: 2px;
+      margin-top: 2px;
     }
 
     .np-title {
@@ -440,6 +459,9 @@
           <div class="np-badge" id="npCounter">0 з 0</div>
           <div class="np-badge" id="npStatus" style="color:var(--turquoise);"></div>
         </div>
+        <div class="np-gif-wrap">
+          <img src="girl_dumbbells.gif" alt="" class="np-gif" draggable="false" />
+        </div>
         <div class="progress-wrap">
           <div class="progress-bar" id="progressBar" title="Клікніть для перемотки">
             <div class="progress-fill" id="progressFill"></div>
@@ -581,12 +603,10 @@
         topRow.appendChild(title);
 
         if (idx === currentIndex && isPlaying) {
-          const gif = document.createElement("img");
-          gif.src = "girl_dumbbells.gif";
-          gif.alt = "";
-          gif.className = "playing-gif";
-          gif.draggable = false;
-          topRow.appendChild(gif);
+          const dot = document.createElement("span");
+          dot.className = "playing-dot";
+          dot.textContent = "▶";
+          topRow.appendChild(dot);
         }
 
         const artist = document.createElement("div");
