@@ -240,7 +240,7 @@
     }
 
     .np-gif {
-      height: 62px;
+      height: 53px;
       width: auto;
       max-height: 100%;
       object-fit: contain;
@@ -260,7 +260,7 @@
       display: none;
       flex-direction: column;
       justify-content: space-between;
-      padding: 16px 12px 8px;
+      padding: 24px 12px 8px;
       background: #ffffff;
       text-align: center;
     }
@@ -478,6 +478,7 @@
         </div>
         <div class="np-gif-wrap">
           <img src="girl_dumbbells.gif" alt="" id="npGif" class="np-gif" draggable="false" />
+          <canvas id="npGifFreeze" class="np-gif" style="display:none;"></canvas>
         </div>
         <div class="progress-wrap">
           <div class="progress-bar" id="progressBar" title="Клікніть для перемотки">
@@ -564,6 +565,7 @@
     const npCounterEl = document.getElementById("npCounter");
     const npStatusEl = document.getElementById("npStatus");
     const npGifEl = document.getElementById("npGif");
+    const npGifFreezeEl = document.getElementById("npGifFreeze");
     const progressBarEl = document.getElementById("progressBar");
     const progressFillEl = document.getElementById("progressFill");
     const currentTimeEl = document.getElementById("currentTime");
@@ -687,8 +689,38 @@
       npStatusEl.classList.toggle("visible", Boolean(text));
     }
 
+    let isGifPaused = false;
+
+    function setGifPaused(paused) {
+      if (!npGifEl || !npGifFreezeEl) return;
+      if (paused) {
+        if (isGifPaused) return;
+        const w = npGifEl.naturalWidth || 161;
+        const h = npGifEl.naturalHeight || 300;
+        npGifFreezeEl.width = w;
+        npGifFreezeEl.height = h;
+        const ctx = npGifFreezeEl.getContext("2d");
+        if (ctx) {
+          ctx.clearRect(0, 0, w, h);
+          try {
+            ctx.drawImage(npGifEl, 0, 0, w, h);
+          } catch (_) {}
+        }
+        npGifFreezeEl.style.opacity = getComputedStyle(npGifEl).opacity;
+        npGifFreezeEl.style.display = "block";
+        npGifEl.style.display = "none";
+        isGifPaused = true;
+      } else {
+        if (!isGifPaused) return;
+        npGifEl.style.display = "block";
+        npGifFreezeEl.style.display = "none";
+        isGifPaused = false;
+      }
+    }
+
     function triggerGifFadeIn() {
       if (!npGifEl) return;
+      setGifPaused(false);
       npGifEl.classList.remove("fade-in");
       void npGifEl.offsetWidth;
       requestAnimationFrame(() => {
@@ -803,6 +835,19 @@
       setStatus(map[errCode] || `Error ${errCode}`);
       isPlaying = false;
       updateNowPlayingUI();
+    });
+
+    audio.addEventListener("pause", () => {
+      if (!audio.ended) {
+        isPlaying = false;
+        setGifPaused(true);
+        updateNowPlayingUI();
+        renderPlaylist();
+      }
+    });
+
+    audio.addEventListener("playing", () => {
+      setGifPaused(false);
     });
 
     audio.addEventListener("ended", nextTrack);
