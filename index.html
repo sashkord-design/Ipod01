@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>iPod Classic Emulator</title>
-  <link rel="icon" href="Apple1.jpg" />
-  <link rel="apple-touch-icon" sizes="180x180" href="Apple1.jpg" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="iPod" />
+  <link rel="icon" type="image/png" href="./apple-touch-icon.png?v=2" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=2" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=2" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #eef2f3;
@@ -450,6 +450,45 @@
     #fileInput {
       display: none;
     }
+
+    .upload-panel {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 2px;
+      z-index: 10;
+    }
+
+    .upload-btn {
+      border: 1px solid var(--turquoise);
+      background: #ffffff;
+      color: var(--turquoise-dark);
+      padding: 7px 14px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+      transition: all 0.15s ease;
+    }
+
+    .upload-btn:active {
+      transform: scale(0.97);
+      background: var(--turquoise-soft);
+    }
+
+    .upload-btn:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+
+    .upload-status {
+      font-size: 11px;
+      color: var(--text-muted);
+      min-height: 14px;
+      text-align: center;
+    }
   </style>
 </head>
 <body>
@@ -526,6 +565,12 @@
   </div>
 
 
+
+  <div class="upload-panel">
+    <button class="upload-btn" id="btnAddTrack" type="button">+ Додати трек</button>
+    <input type="file" id="fileInput" accept="audio/mpeg,audio/mp3,audio/*" />
+  </div>
+  <div class="upload-status" id="uploadStatus"></div>
 
   <audio id="audioPlayer" preload="metadata"></audio>
 
@@ -920,10 +965,112 @@
       }
     });
 
+
+    // =========================================================================
+    // SUPABASE: СПІЛЬНИЙ ПЛЕЙЛИСТ
+    // =========================================================================
+    const SUPABASE_URL = "https://mtxyodhtsdntdshtwhxa.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_1PholLGw01iE21pzes4pUw_Kr8FkzSQ";
+    const supabaseClient = window.supabase
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+      : null;
+
+    const btnAddTrack = document.getElementById("btnAddTrack");
+    const fileInput = document.getElementById("fileInput");
+    const uploadStatus = document.getElementById("uploadStatus");
+
+    function setUploadStatus(msg) {
+      if (uploadStatus) uploadStatus.textContent = msg || "";
+    }
+
+    async function loadSharedTracks() {
+      if (!supabaseClient) return;
+      try {
+        const { data, error } = await supabaseClient
+          .from("tracks")
+          .select("id, title, artist, audio_url, created_at")
+          .order("created_at", { ascending: true });
+
+        if (error) {
+          console.warn("Supabase load error:", error.message);
+          return;
+        }
+        if (data && data.length > 0) {
+          const remoteTracks = data.map((t) => ({
+            title: t.title,
+            artist: t.artist,
+            src: t.audio_url
+          }));
+          // Додаємо спільні треки до початкового списку без дублювання URL
+          const existingSrc = new Set(INITIAL_PLAYLIST.map((t) => t.src));
+          const uniqueRemote = remoteTracks.filter((t) => !existingSrc.has(t.src));
+          playlist = [...INITIAL_PLAYLIST, ...uniqueRemote];
+          headerTitleEl.textContent = `iPod (${playlist.length})`;
+          renderPlaylist();
+          updateNowPlayingUI();
+        }
+      } catch (e) {
+        console.warn("Failed to load shared tracks:", e);
+      }
+    }
+
+    if (btnAddTrack && fileInput) {
+      btnAddTrack.addEventListener("click", () => fileInput.click());
+
+      fileInput.addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file || !supabaseClient) return;
+
+        const { artist, title } = parseTrackFilename(file.name);
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const storagePath = `${Date.now()}_${safeName}`;
+
+        btnAddTrack.disabled = true;
+        setUploadStatus(`Завантаження "${title}"...`);
+
+        try {
+          // 1. Завантажуємо аудіофайл у bucket "tracks"
+          const { error: upErr } = await supabaseClient.storage
+            .from("tracks")
+            .upload(storagePath, file, { cacheControl: "3600", upsert: false });
+
+          if (upErr) throw upErr;
+
+          // 2. Отримуємо публічне посилання
+          const { data: pubData } = supabaseClient.storage
+            .from("tracks")
+            .getPublicUrl(storagePath);
+
+          const publicUrl = pubData.publicUrl;
+
+          // 3. Зберігаємо запис у таблицю "tracks"
+          const { error: dbErr } = await supabaseClient
+            .from("tracks")
+            .insert([{ title, artist, audio_url: publicUrl }]);
+
+          if (dbErr) throw dbErr;
+
+          // 4. Оновлюємо список у плеєрі
+          playlist.push({ title, artist, src: publicUrl });
+          headerTitleEl.textContent = `iPod (${playlist.length})`;
+          renderPlaylist();
+          setUploadStatus(`Додано: ${artist} — ${title}`);
+          setTimeout(() => setUploadStatus(""), 4000);
+        } catch (err) {
+          console.error(err);
+          setUploadStatus(`Помилка: ${err.message || "не вдалося завантажити"}`);
+        } finally {
+          btnAddTrack.disabled = false;
+          fileInput.value = "";
+        }
+      });
+    }
+
     // Initialize
     headerTitleEl.textContent = `iPod (${playlist.length})`;
     renderPlaylist();
     updateNowPlayingUI();
+    loadSharedTracks();
   </script>
 </body>
 </html>
