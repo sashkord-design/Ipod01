@@ -146,7 +146,7 @@
       -webkit-overflow-scrolling: touch;
       touch-action: pan-y;
       overscroll-behavior: contain;
-      padding-top: 8px;
+      padding: 16px 0 8px;
       background: #ffffff;
       scrollbar-width: thin;
       scrollbar-color: #99e2e2 #ffffff;
@@ -209,14 +209,13 @@
       gap: 6px;
     }
 
-    .playing-dot {
-      font-size: 10px;
-      color: var(--turquoise-dark);
+    .playing-gif {
+      height: 22px;
+      width: auto;
+      object-fit: contain;
       flex-shrink: 0;
-    }
-
-    .track-item.selected .playing-dot {
-      color: #ffffff;
+      image-rendering: pixelated;
+      pointer-events: none;
     }
 
     /* Now playing view */
@@ -510,7 +509,7 @@
     let playlist = [...INITIAL_PLAYLIST];
     let selectedIndex = 0;
     let currentIndex = 0;
-    let isShuffle = true;
+    let isShuffle = false;
     let isPlaying = false;
     let viewMode = "list"; // "list" | "nowPlaying"
 
@@ -582,10 +581,12 @@
         topRow.appendChild(title);
 
         if (idx === currentIndex && isPlaying) {
-          const dot = document.createElement("span");
-          dot.className = "playing-dot";
-          dot.textContent = "▶";
-          topRow.appendChild(dot);
+          const gif = document.createElement("img");
+          gif.src = "girl_dumbbells.gif";
+          gif.alt = "";
+          gif.className = "playing-gif";
+          gif.draggable = false;
+          topRow.appendChild(gif);
         }
 
         const artist = document.createElement("div");
@@ -604,7 +605,11 @@
         trackListEl.appendChild(item);
       });
 
-      scrollSelectedIntoView();
+      if (selectedIndex > 0) {
+        scrollSelectedIntoView();
+      } else {
+        trackListEl.scrollTop = 0;
+      }
     }
 
     function scrollSelectedIntoView() {
