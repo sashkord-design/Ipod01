@@ -1,28 +1,27 @@
-with open("index.html", "r", encoding="utf-8") as f:
-    code = f.read()
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>iPod Classic Emulator</title>
+  <style>
+    :root {
+      --bg: #eef2f3;
+      --turquoise: #00a8a8;
+      --turquoise-dark: #007f7f;
+      --turquoise-soft: #e0f7f7;
+      --text-dark: #1f2933;
+      --text-muted: #52606d;
+      --border: #d9e2ec;
+    }
 
-# 1. Update track name and src
-old_track = '{ title: "I just wanna blow your mind", artist: "Jasper Mechlenburg", src: "Jasper Mechlenburg. I just wanna blow your mind.mp3" }'
-new_track = '{ title: "I Just Wanna Blow Your Mind", artist: "Jasper Mechlenburg", src: "Jasper Mechlenburg. I Just Wanna Blow Your Mind.mp3" }'
-assert old_track in code, "Old track not found"
-code = code.replace(old_track, new_track, 1)
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-# 2. Prevent dragging/scrolling the whole page & iPod image
-old_body = """    body {
-      margin: 0;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 18px;
-      padding: 20px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: radial-gradient(circle at top, #ffffff 0%, #dfe7ec 100%);
-      color: var(--text-dark);
-    }"""
-
-new_body = """    html, body {
+    html, body {
       margin: 0;
       width: 100%;
       height: 100%;
@@ -43,23 +42,34 @@ new_body = """    html, body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background: radial-gradient(circle at top, #ffffff 0%, #dfe7ec 100%);
       color: var(--text-dark);
-    }"""
+    }
 
-assert old_body in code, "old_body not found"
-code = code.replace(old_body, new_body, 1)
+    .ipod-stage {
+      position: relative;
+      width: 340px;
+      height: 556px;
+      max-width: 92vw;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
 
-old_img_css = """    .ipod-image {
+    /* Fallback realistic iPod body if Ipod.png is missing */
+    .ipod-fallback-body {
       position: absolute;
       inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      pointer-events: none;
-      z-index: 3;
+      border-radius: 30px;
+      background: linear-gradient(145deg, #f4f5f6 0%, #d7dadd 52%, #c8ccd0 100%);
+      box-shadow:
+        inset 0 2px 6px rgba(255, 255, 255, 0.9),
+        inset 0 -4px 10px rgba(0, 0, 0, 0.14),
+        0 24px 48px rgba(0, 0, 0, 0.24);
+      border: 1px solid #b5bac0;
       display: block;
-    }"""
+      z-index: 1;
+    }
 
-new_img_css = """    .ipod-image {
+    .ipod-image {
       position: absolute;
       inset: 0;
       width: 100%;
@@ -70,27 +80,67 @@ new_img_css = """    .ipod-image {
       user-select: none;
       z-index: 3;
       display: block;
-    }"""
+    }
 
-assert old_img_css in code, "old_img_css not found"
-code = code.replace(old_img_css, new_img_css, 1)
-
-code = code.replace(
-    '      src="Ipod.png"\n      alt="iPod"',
-    '      src="Ipod.png"\n      alt="iPod"\n      draggable="false"',
-    1
-)
-
-# 3. Allow smooth touch scrolling only inside track-list
-old_track_list = """    .track-list {
-      flex: 1;
-      overflow-y: auto;
+    /* Screen positioned inside Ipod.png transparent window */
+    .ipod-screen {
+      position: absolute;
+      top: 4.4%;
+      left: 7.4%;
+      width: 85.2%;
+      height: 38.3%;
       background: #ffffff;
-      scrollbar-width: thin;
-      scrollbar-color: #99e2e2 #ffffff;
-    }"""
+      border-radius: 4px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      z-index: 2;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+    }
 
-new_track_list = """    .track-list {
+    .screen-header {
+      display: none;
+    }
+
+    .screen-header .status-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      color: var(--turquoise-dark);
+    }
+
+    .battery {
+      width: 18px;
+      height: 9px;
+      border: 1px solid #475569;
+      border-radius: 2px;
+      padding: 1px;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .battery::after {
+      content: "";
+      position: absolute;
+      right: -3px;
+      top: 2px;
+      width: 2px;
+      height: 3px;
+      background: #475569;
+      border-radius: 0 1px 1px 0;
+    }
+
+    .battery-level {
+      width: 80%;
+      height: 100%;
+      background: #22c55e;
+      border-radius: 1px;
+    }
+
+    /* Playlist view */
+    .track-list {
       flex: 1;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
@@ -100,45 +150,77 @@ new_track_list = """    .track-list {
       background: #ffffff;
       scrollbar-width: thin;
       scrollbar-color: #99e2e2 #ffffff;
-    }"""
+    }
 
-assert old_track_list in code, "old_track_list not found"
-code = code.replace(old_track_list, new_track_list, 1)
+    .track-list::-webkit-scrollbar {
+      width: 5px;
+    }
 
-# 4. Hide gray screen header so white screen goes flush to the black bezel
-old_header_css = """    .screen-header {
-      height: 24px;
-      min-height: 24px;
-      padding: 0 8px;
+    .track-list::-webkit-scrollbar-thumb {
+      background: #80d8d8;
+      border-radius: 4px;
+    }
+
+    .track-item {
+      padding: 6px 9px;
+      border-bottom: 1px solid #f0f4f8;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      background: #ffffff;
+      transition: background 0.12s ease;
+    }
+
+    .track-item:hover {
+      background: #f2fbfb;
+    }
+
+    .track-item.selected {
+      background: linear-gradient(180deg, #00c4c4 0%, #009999 100%);
+    }
+
+    .track-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--turquoise);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .track-artist {
+      font-size: 10px;
+      color: #20b2aa;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .track-item.selected .track-title,
+    .track-item.selected .track-artist {
+      color: #ffffff;
+    }
+
+    .track-row-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: linear-gradient(180deg, #f8fafc 0%, #e6edf2 100%);
-      border-bottom: 1px solid #cbd5e1;
-      font-size: 11px;
-      font-weight: 700;
-      color: #007f7f;
-    }"""
+      gap: 6px;
+    }
 
-new_header_css = """    .screen-header {
-      display: none;
-    }"""
+    .playing-dot {
+      font-size: 10px;
+      color: var(--turquoise-dark);
+      flex-shrink: 0;
+    }
 
-assert old_header_css in code, "old_header_css not found"
-code = code.replace(old_header_css, new_header_css, 1)
+    .track-item.selected .playing-dot {
+      color: #ffffff;
+    }
 
-# Add slight top padding to now-playing so text isn't too close to top bezel
-old_np_css = """    .now-playing {
-      flex: 1;
-      display: none;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 12px 12px 10px;
-      background: #ffffff;
-      text-align: center;
-    }"""
-
-new_np_css = """    .now-playing {
+    /* Now playing view */
+    .now-playing {
       flex: 1;
       display: none;
       flex-direction: column;
@@ -146,12 +228,594 @@ new_np_css = """    .now-playing {
       padding: 20px 12px 10px;
       background: #ffffff;
       text-align: center;
-    }"""
+    }
 
-assert old_np_css in code, "old_np_css not found"
-code = code.replace(old_np_css, new_np_css, 1)
+    .now-playing.active {
+      display: flex;
+    }
 
-with open("index.html", "w", encoding="utf-8") as f:
-    f.write(code)
+    .np-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 8px;
+    }
 
-print("All 3 updates applied successfully!")
+    .np-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--turquoise);
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .np-artist {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--turquoise-dark);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .np-badge {
+      font-size: 10px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+
+    .progress-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: #e6f7f7;
+      border-radius: 99px;
+      overflow: hidden;
+      cursor: pointer;
+      border: 1px solid #b2ebeb;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #00c4c4, #009999);
+      transition: width 0.1s linear;
+    }
+
+    .time-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: #475569;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Click wheel hotspots positioned over Ipod.png wheel */
+    .wheel-layer {
+      position: absolute;
+      top: 52.2%;
+      left: 19.6%;
+      width: 60.8%;
+      height: 36.8%;
+      border-radius: 50%;
+      z-index: 4;
+      background: rgba(255, 255, 255, 0.001);
+    }
+
+    .wheel-fallback-visual {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12), inset 0 0 0 1px #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #8b95a1;
+      letter-spacing: 0.06em;
+    }
+
+    .wheel-fallback-visual .lbl-menu { position: absolute; top: 14px; }
+    .wheel-fallback-visual .lbl-play { position: absolute; bottom: 14px; font-size: 13px; }
+    .wheel-fallback-visual .lbl-prev { position: absolute; left: 16px; font-size: 13px; }
+    .wheel-fallback-visual .lbl-next { position: absolute; right: 16px; font-size: 13px; }
+
+    .wheel-btn {
+      position: absolute;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+      border-radius: 50%;
+    }
+
+    .wheel-btn:active {
+      background: rgba(0, 168, 168, 0.12);
+    }
+
+    .btn-menu { top: 0; left: 26%; width: 48%; height: 28%; }
+    .btn-play { bottom: 0; left: 26%; width: 48%; height: 28%; }
+    .btn-prev { left: 0; top: 26%; width: 28%; height: 48%; }
+    .btn-next { right: 0; top: 26%; width: 28%; height: 48%; }
+
+    .btn-center {
+      top: 30%;
+      left: 30%;
+      width: 40%;
+      height: 40%;
+      border-radius: 50%;
+      z-index: 5;
+    }
+
+    .center-fallback {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #eceff1 0%, #cfd8dc 100%);
+      border: 1px solid #b0bec5;
+      box-shadow: inset 0 2px 5px rgba(255, 255, 255, 0.7);
+    }
+
+    /* Controls below iPod */
+    .controls-panel {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      max-width: 420px;
+    }
+
+    .action-btn {
+      border: 1px solid #00a8a8;
+      background: #ffffff;
+      color: #007f7f;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .action-btn:hover {
+      background: #e0f7f7;
+    }
+
+    .action-btn.active {
+      background: #00a8a8;
+      color: #ffffff;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+      max-width: 400px;
+      line-height: 1.45;
+    }
+
+    #fileInput {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="ipod-stage" id="ipodStage">
+    <!-- Резервний корпус iPod (показується лише якщо Ipod.png не знайдено) -->
+    <div class="ipod-fallback-body" id="fallbackBody"></div>
+
+    <!-- Екран iPod -->
+    <div class="ipod-screen">
+      <div class="screen-header">
+        <span id="headerTitle">iPod</span>
+        <div class="status-right">
+          <span id="shuffleIndicator" title="Випадковий порядок">🔀</span>
+          <span id="playIndicator">❚❚</span>
+          <div class="battery"><div class="battery-level"></div></div>
+        </div>
+      </div>
+
+      <!-- Список пісень -->
+      <div class="track-list" id="trackList"></div>
+
+      <!-- Екран "Зараз грає" -->
+      <div class="now-playing" id="nowPlaying">
+        <div class="np-meta">
+          <div class="np-title" id="npTitle">Оберіть трек</div>
+          <div class="np-artist" id="npArtist">—</div>
+          <div class="np-badge" id="npCounter">0 з 0</div>
+          <div class="np-badge" id="npStatus" style="color:var(--turquoise);"></div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-bar" id="progressBar" title="Клікніть для перемотки">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <div class="time-row">
+            <span id="currentTime">0:00</span>
+            <span id="durationTime">0:00</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ваш файл Ipod.png з прозорим екраном -->
+    <img
+      src="Ipod.png"
+      alt="iPod"
+      draggable="false"
+      class="ipod-image"
+      id="ipodImg"
+      onload="document.getElementById('fallbackBody').style.display='none'; document.getElementById('wheelFallback').style.display='none'; document.getElementById('centerFallback').style.display='none';"
+      onerror="this.style.display='none';"
+    />
+
+    <!-- Клік-колесо (Click Wheel) -->
+    <div class="wheel-layer" id="wheelLayer">
+      <div class="wheel-fallback-visual" id="wheelFallback">
+        <span class="lbl-menu">MENU</span>
+        <span class="lbl-prev">⏮</span>
+        <span class="lbl-next">⏭</span>
+        <span class="lbl-play">⏯</span>
+      </div>
+      <button class="wheel-btn btn-menu" id="btnMenu" title="Меню / Список треків"></button>
+      <button class="wheel-btn btn-prev" id="btnPrev" title="Попередній трек / Перемотка назад"></button>
+      <button class="wheel-btn btn-next" id="btnNext" title="Наступний трек / Перемотка вперед"></button>
+      <button class="wheel-btn btn-play" id="btnPlay" title="Відтворення / Пауза"></button>
+      <button class="wheel-btn btn-center" id="btnCenter" title="Вибрати / Відкрити трек">
+        <div class="center-fallback" id="centerFallback"></div>
+      </button>
+    </div>
+  </div>
+
+
+
+  <audio id="audioPlayer" preload="metadata"></audio>
+
+  <script>
+    // =========================================================================
+    // СПИСОК ВАШИХ ПІСЕНЬ ДЛЯ GITHUB
+    // Покладіть ваші аудіофайли в папку "" поруч із цим index.html
+    // =========================================================================
+    const INITIAL_PLAYLIST = [
+      { title: "Big TV", artist: "White Lies", src: "White Lies. Big TV.mp3" },
+      { title: "Sacrilege", artist: "Yeah Yeah Yeahs", src: "Yeah Yeah Yeahs. Sacrilege.mp3" },
+      { title: "Hunting for Pearls", artist: "Iamamiwhoami", src: "Iamamiwhoami. Hunting for Pearls.mp3" },
+      { title: "Cry", artist: "Roy Orbison", src: "Roy Orbison Cry.mp3" },
+      { title: "Go Ego", artist: "Eight And A Half", src: "Eight And A Half. Go Ego.mp3" },
+      { title: "Nothing in my way", artist: "Keane", src: "Keane. Nothing in my way.mp3" },
+      { title: "Forever I've Known", artist: "The Maccabees", src: "The Maccabees. Forever I've Known.mp3" },
+      { title: "I Just Wanna Blow Your Mind", artist: "Jasper Mechlenburg", src: "Jasper Mechlenburg. I Just Wanna Blow Your Mind.mp3" },
+      { title: "I Wonder If I Care As Much", artist: "Affinity", src: "Affinity. I Wonder If I Care As Much.mp3" },
+      { title: "Love Hurts", artist: "Roy Orbison", src: "Roy Orbison. Love Hurts.mp3" },
+      { title: "Mr. Joy", artist: "Affinity", src: "Affinity. Mr. Joy.mp3" },
+      { title: "Nights In White Satin", artist: "The Moody Blues", src: "The Moody Blues.Nights In White Satin.mp3" },
+      { title: "Tragedy", artist: "Argent", src: "Argent. Tragedy.mp3" }
+    ];
+
+    let playlist = [...INITIAL_PLAYLIST];
+    let selectedIndex = 0;
+    let currentIndex = 0;
+    let isShuffle = true;
+    let isPlaying = false;
+    let viewMode = "list"; // "list" | "nowPlaying"
+
+    const audio = document.getElementById("audioPlayer");
+    const trackListEl = document.getElementById("trackList");
+    const nowPlayingEl = document.getElementById("nowPlaying");
+    const headerTitleEl = document.getElementById("headerTitle");
+    const playIndicatorEl = document.getElementById("playIndicator");
+    const shuffleIndicatorEl = document.getElementById("shuffleIndicator");
+
+    const npTitleEl = document.getElementById("npTitle");
+    const npArtistEl = document.getElementById("npArtist");
+    const npCounterEl = document.getElementById("npCounter");
+    const npStatusEl = document.getElementById("npStatus");
+    const progressBarEl = document.getElementById("progressBar");
+    const progressFillEl = document.getElementById("progressFill");
+    const currentTimeEl = document.getElementById("currentTime");
+    const durationTimeEl = document.getElementById("durationTime");
+
+
+    // Розумний розбір імені файлу (Виконавець. Назва або Виконавець - Назва)
+    function parseTrackFilename(filename) {
+      const clean = filename.replace(/\.[^/.]+$/, "").trim();
+
+      if (clean.toLowerCase() === "roy orbison cry") {
+        return { artist: "Roy Orbison", title: "Cry" };
+      }
+
+      if (clean.includes(" - ")) {
+        const parts = clean.split(" - ");
+        return {
+          artist: parts[0].trim(),
+          title: parts.slice(1).join(" - ").trim()
+        };
+      }
+
+      const dotIndex = clean.indexOf(".");
+      if (dotIndex > 0) {
+        return {
+          artist: clean.slice(0, dotIndex).trim(),
+          title: clean.slice(dotIndex + 1).trim()
+        };
+      }
+
+      return { artist: "Локальний трек", title: clean };
+    }
+
+    function formatTime(sec) {
+      if (!isFinite(sec) || sec < 0) return "0:00";
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${s < 10 ? "0" : ""}${s}`;
+    }
+
+    function renderPlaylist() {
+      trackListEl.innerHTML = "";
+      playlist.forEach((track, idx) => {
+        const item = document.createElement("div");
+        item.className = "track-item" + (idx === selectedIndex ? " selected" : "");
+        item.dataset.index = idx;
+
+        const topRow = document.createElement("div");
+        topRow.className = "track-row-top";
+
+        const title = document.createElement("div");
+        title.className = "track-title";
+        title.textContent = track.title;
+
+        topRow.appendChild(title);
+
+        if (idx === currentIndex && isPlaying) {
+          const dot = document.createElement("span");
+          dot.className = "playing-dot";
+          dot.textContent = "▶";
+          topRow.appendChild(dot);
+        }
+
+        const artist = document.createElement("div");
+        artist.className = "track-artist";
+        artist.textContent = track.artist;
+
+        item.appendChild(topRow);
+        item.appendChild(artist);
+
+        item.addEventListener("click", () => {
+          selectedIndex = idx;
+          playTrack(idx);
+          setViewMode("nowPlaying");
+        });
+
+        trackListEl.appendChild(item);
+      });
+
+      scrollSelectedIntoView();
+    }
+
+    function scrollSelectedIntoView() {
+      const selectedEl = trackListEl.querySelector(".track-item.selected");
+      if (selectedEl) {
+        selectedEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      if (mode === "nowPlaying") {
+        trackListEl.style.display = "none";
+        nowPlayingEl.classList.add("active");
+        headerTitleEl.textContent = "Зараз грає";
+      } else {
+        trackListEl.style.display = "block";
+        nowPlayingEl.classList.remove("active");
+        headerTitleEl.textContent = `iPod (${playlist.length})`;
+      }
+      renderPlaylist();
+    }
+
+    function updateNowPlayingUI() {
+      const track = playlist[currentIndex];
+      if (!track) return;
+      npTitleEl.textContent = track.title;
+      npArtistEl.textContent = track.artist;
+      npCounterEl.textContent = `${currentIndex + 1} з ${playlist.length}`;
+      playIndicatorEl.textContent = isPlaying ? "▶" : "❚❚";
+      shuffleIndicatorEl.style.opacity = isShuffle ? "1" : "0.25";
+    }
+
+    function playTrack(idx) {
+      if (!playlist.length) return;
+      currentIndex = (idx + playlist.length) % playlist.length;
+      selectedIndex = currentIndex;
+      const track = playlist[currentIndex];
+      npStatusEl.textContent = "Loading...";
+      audio.src = encodeURI(track.src);
+      audio.load();
+      audio.play().then(() => {
+        isPlaying = true;
+        npStatusEl.textContent = "";
+        updateNowPlayingUI();
+        renderPlaylist();
+      }).catch((err) => {
+        if (audio.paused) {
+          isPlaying = false;
+          npStatusEl.textContent = err && err.name ? `Error: ${err.name}` : "Playback error";
+        }
+        updateNowPlayingUI();
+        renderPlaylist();
+      });
+    }
+
+    function togglePlayPause() {
+      if (!audio.src) {
+        playTrack(selectedIndex);
+        return;
+      }
+      if (audio.paused) {
+        audio.play().then(() => {
+          isPlaying = true;
+          updateNowPlayingUI();
+          renderPlaylist();
+        }).catch(() => {});
+      } else {
+        audio.pause();
+        isPlaying = false;
+        updateNowPlayingUI();
+        renderPlaylist();
+      }
+    }
+
+    function getNextIndex() {
+      if (playlist.length <= 1) return 0;
+      if (isShuffle) {
+        let next = Math.floor(Math.random() * playlist.length);
+        while (next === currentIndex) {
+          next = Math.floor(Math.random() * playlist.length);
+        }
+        return next;
+      }
+      return (currentIndex + 1) % playlist.length;
+    }
+
+    function nextTrack() {
+      playTrack(getNextIndex());
+    }
+
+    function prevTrack() {
+      if (audio.currentTime > 3) {
+        audio.currentTime = 0;
+      } else {
+        playTrack(currentIndex - 1);
+      }
+    }
+
+    function moveSelection(delta) {
+      if (!playlist.length) return;
+      selectedIndex = (selectedIndex + delta + playlist.length) % playlist.length;
+      renderPlaylist();
+    }
+
+    // Audio events
+    audio.addEventListener("timeupdate", () => {
+      const pct = audio.duration ? (audio.currentTime / audio.duration) * 100 : 0;
+      progressFillEl.style.width = `${pct}%`;
+      currentTimeEl.textContent = formatTime(audio.currentTime);
+      durationTimeEl.textContent = formatTime(audio.duration);
+    });
+
+    audio.addEventListener("loadedmetadata", () => {
+      durationTimeEl.textContent = formatTime(audio.duration);
+    });
+
+    audio.addEventListener("canplay", () => {
+      if (!audio.error) npStatusEl.textContent = "";
+    });
+
+    audio.addEventListener("playing", () => {
+      isPlaying = true;
+      npStatusEl.textContent = "";
+      updateNowPlayingUI();
+      renderPlaylist();
+    });
+
+    audio.addEventListener("error", () => {
+      const errCode = audio.error ? audio.error.code : 0;
+      const map = {
+        1: "Aborted",
+        2: "Network error",
+        3: "Decode error",
+        4: "Unsupported format"
+      };
+      npStatusEl.textContent = map[errCode] || `Error ${errCode}`;
+      isPlaying = false;
+      updateNowPlayingUI();
+    });
+
+    audio.addEventListener("ended", nextTrack);
+
+    progressBarEl.addEventListener("click", (e) => {
+      if (!audio.duration) return;
+      const rect = progressBarEl.getBoundingClientRect();
+      const pct = (e.clientX - rect.left) / rect.width;
+      audio.currentTime = Math.max(0, Math.min(1, pct)) * audio.duration;
+    });
+
+    // Click Wheel buttons
+    document.getElementById("btnMenu").addEventListener("click", () => {
+      setViewMode(viewMode === "nowPlaying" ? "list" : "nowPlaying");
+    });
+
+    document.getElementById("btnPlay").addEventListener("click", togglePlayPause);
+    document.getElementById("btnNext").addEventListener("click", nextTrack);
+    document.getElementById("btnPrev").addEventListener("click", prevTrack);
+
+    document.getElementById("btnCenter").addEventListener("click", () => {
+      if (viewMode === "list") {
+        playTrack(selectedIndex);
+        setViewMode("nowPlaying");
+      } else {
+        togglePlayPause();
+      }
+    });
+
+    // Mouse wheel scroll on Click Wheel
+    document.getElementById("wheelLayer").addEventListener("wheel", (e) => {
+      e.preventDefault();
+      if (viewMode === "list") {
+        moveSelection(e.deltaY > 0 ? 1 : -1);
+      } else {
+        audio.currentTime = Math.max(0, Math.min(audio.duration || 0, audio.currentTime + (e.deltaY > 0 ? 5 : -5)));
+      }
+    }, { passive: false });
+
+    // Keyboard controls
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        if (viewMode === "list") moveSelection(1);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        if (viewMode === "list") moveSelection(-1);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        nextTrack();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        prevTrack();
+      } else if (e.key === "Enter") {
+        if (viewMode === "list") {
+          playTrack(selectedIndex);
+          setViewMode("nowPlaying");
+        } else {
+          togglePlayPause();
+        }
+      } else if (e.key === " ") {
+        e.preventDefault();
+        togglePlayPause();
+      } else if (e.key === "Escape") {
+        setViewMode("list");
+      }
+    });
+
+    // Initialize
+    headerTitleEl.textContent = `iPod (${playlist.length})`;
+    renderPlaylist();
+    updateNowPlayingUI();
+  </script>
+</body>
+</html>
