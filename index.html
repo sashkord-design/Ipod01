@@ -244,14 +244,14 @@
     }
 
     .np-gif {
-      height: 53px;
+      height: 60px;
       width: auto;
       max-height: 100%;
       object-fit: contain;
       image-rendering: pixelated;
       pointer-events: none;
       opacity: 0;
-      transition: opacity 2s ease;
+      transition: opacity 0.6s ease;
     }
 
     .np-gif.fade-in {
@@ -379,7 +379,7 @@
     }
 
     .wheel-btn:active {
-      background: rgba(0, 168, 168, 0.12);
+      background: transparent;
     }
 
     .btn-menu { top: 0; left: 26%; width: 48%; height: 28%; }
@@ -567,8 +567,7 @@
           <div class="np-badge np-status" id="npStatus"></div>
         </div>
         <div class="np-gif-wrap">
-          <img src="girl_dumbbells.gif" alt="" id="npGif" class="np-gif" draggable="false" />
-          <canvas id="npGifFreeze" class="np-gif" style="display:none;"></canvas>
+          <canvas id="npSprite" class="np-gif"></canvas>
         </div>
         <div class="progress-wrap">
           <div class="progress-bar" id="progressBar" title="Клікніть для перемотки">
@@ -666,8 +665,32 @@
     const npArtistEl = document.getElementById("npArtist");
     const npCounterEl = document.getElementById("npCounter");
     const npStatusEl = document.getElementById("npStatus");
-    const npGifEl = document.getElementById("npGif");
-    const npGifFreezeEl = document.getElementById("npGifFreeze");
+    const npSpriteEl = document.getElementById("npSprite");
+    const spriteCtx = npSpriteEl ? npSpriteEl.getContext("2d") : null;
+    const spriteImg = new Image();
+    spriteImg.src = "Firefly.png";
+    const SPRITE_COLS = 4;
+    const SPRITE_ROWS = 2;
+    const SPRITE_FRAMES = 8;
+    let spriteFrame = 0;
+    let spriteReady = false;
+    spriteImg.onload = () => {
+      spriteReady = true;
+      drawSpriteFrame(spriteFrame);
+    };
+    function drawSpriteFrame(frameIdx) {
+      if (!spriteReady || !npSpriteEl || !spriteCtx) return;
+      const fw = spriteImg.naturalWidth / SPRITE_COLS;
+      const fh = spriteImg.naturalHeight / SPRITE_ROWS;
+      if (npSpriteEl.width !== Math.round(fw) || npSpriteEl.height !== Math.round(fh)) {
+        npSpriteEl.width = Math.round(fw);
+        npSpriteEl.height = Math.round(fh);
+      }
+      const col = frameIdx % SPRITE_COLS;
+      const row = Math.floor(frameIdx / SPRITE_COLS);
+      spriteCtx.clearRect(0, 0, npSpriteEl.width, npSpriteEl.height);
+      spriteCtx.drawImage(spriteImg, col * fw, row * fh, fw, fh, 0, 0, npSpriteEl.width, npSpriteEl.height);
+    }
     const progressBarEl = document.getElementById("progressBar");
     const progressFillEl = document.getElementById("progressFill");
     const currentTimeEl = document.getElementById("currentTime");
@@ -794,40 +817,18 @@
     let isGifPaused = false;
 
     function setGifPaused(paused) {
-      if (!npGifEl || !npGifFreezeEl) return;
+      isGifPaused = paused;
       if (paused) {
-        if (isGifPaused) return;
-        const w = npGifEl.naturalWidth || 161;
-        const h = npGifEl.naturalHeight || 300;
-        npGifFreezeEl.width = w;
-        npGifFreezeEl.height = h;
-        const ctx = npGifFreezeEl.getContext("2d");
-        if (ctx) {
-          ctx.clearRect(0, 0, w, h);
-          try {
-            ctx.drawImage(npGifEl, 0, 0, w, h);
-          } catch (_) {}
-        }
-        npGifFreezeEl.style.opacity = getComputedStyle(npGifEl).opacity;
-        npGifFreezeEl.style.display = "block";
-        npGifEl.style.display = "none";
-        isGifPaused = true;
-      } else {
-        if (!isGifPaused) return;
-        npGifEl.style.display = "block";
-        npGifFreezeEl.style.display = "none";
-        isGifPaused = false;
+        stopBeatLoop();
+      } else if (isPlaying) {
+        startBeatLoop();
       }
     }
 
     function triggerGifFadeIn() {
-      if (!npGifEl) return;
-      setGifPaused(false);
-      npGifEl.classList.remove("fade-in");
-      void npGifEl.offsetWidth;
-      requestAnimationFrame(() => {
-        npGifEl.classList.add("fade-in");
-      });
+      if (!npSpriteEl) return;
+      drawSpriteFrame(spriteFrame);
+      npSpriteEl.classList.add("fade-in");
     }
 
     function playTrack(idx) {
@@ -981,10 +982,18 @@
     const volumePctEl = document.getElementById("volumePct");
     let volumeHudTimer = null;
 
+
+    setPlayerVolume(0.8);
+    if (volumeHudEl) volumeHudEl.classList.remove("visible");
+
+    let targetVolume = 0.8;
+
     function setPlayerVolume(val) {
-      const clamped = Math.max(0, Math.min(1, Math.round(val * 100) / 100));
-      audio.volume = clamped;
-      const pct = Math.round(clamped * 100);
+      targetVolume = Math.max(0, Math.min(1, Math.round(val * 100) / 100));
+      try {
+        audio.volume = targetVolume;
+      } catch (_) {}
+      const pct = Math.round(targetVolume * 100);
       if (volumeFillEl) volumeFillEl.style.width = `${pct}%`;
       if (volumePctEl) volumePctEl.textContent = `${pct}%`;
       if (volumeHudEl) {
@@ -992,24 +1001,28 @@
         clearTimeout(volumeHudTimer);
         volumeHudTimer = setTimeout(() => {
           volumeHudEl.classList.remove("visible");
-        }, 1200);
+        }, 1400);
       }
     }
-    setPlayerVolume(0.8);
-    if (volumeHudEl) volumeHudEl.classList.remove("visible");
 
     function handleWheelStep(deltaSteps) {
       if (!deltaSteps) return;
       if (viewMode === "nowPlaying") {
-        setPlayerVolume(audio.volume + deltaSteps * 0.08);
+        // Плавний крок 5% за кожен сегмент, від 0% до 100%
+        setPlayerVolume(targetVolume + deltaSteps * 0.05);
       } else {
         moveSelection(deltaSteps > 0 ? 1 : -1);
       }
     }
 
-    // Mouse wheel scroll on Click Wheel
+    // Mouse wheel scroll on Click Wheel (with throttle for menu so it's not too fast)
+    let lastWheelScrollTime = 0;
     document.getElementById("wheelLayer").addEventListener("wheel", (e) => {
       e.preventDefault();
+      const now = performance.now();
+      const minGap = viewMode === "list" ? 90 : 35;
+      if (now - lastWheelScrollTime < minGap) return;
+      lastWheelScrollTime = now;
       const dir = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
       if (!dir) return;
       handleWheelStep(dir > 0 ? 1 : -1);
@@ -1044,7 +1057,8 @@
       wheelLastAngle = angle;
       wheelAngleAccum += diff;
 
-      const stepRad = 0.14; // ~8 градусів — плавне проходження всієї шкали гучності
+      // Для меню — більший поріг (~25°), щоб не літало; для гучності — плавніший (~10°)
+      const stepRad = viewMode === "list" ? 0.44 : 0.18;
       while (wheelAngleAccum >= stepRad) {
         handleWheelStep(1);
         wheelAngleAccum -= stepRad;
@@ -1070,7 +1084,6 @@
     // може забирати звук або падати через CORS, тому аудіо йде напряму в <audio>,
     // а GIF отримує легкий ритмічний нахил без "гумового" масштабування.
     let beatTimer = null;
-    let gifFrameToggle = false;
 
     function estimateTrackTempoBpm(track) {
       const str = `${track?.title || ""} ${track?.artist || ""}`.toLowerCase();
@@ -1078,7 +1091,8 @@
       for (let i = 0; i < str.length; i++) {
         hash = (hash * 31 + str.charCodeAt(i)) % 1000;
       }
-      return 88 + (hash % 49);
+      // Темп від 85 BPM (повільні) до 140 BPM (швидкі)
+      return 85 + (hash % 56);
     }
 
     function stopBeatLoop() {
@@ -1086,24 +1100,20 @@
         clearInterval(beatTimer);
         beatTimer = null;
       }
-      if (npGifEl) npGifEl.style.transform = "none";
-      if (npGifFreezeEl) npGifFreezeEl.style.transform = "none";
     }
 
     function startBeatLoop() {
       stopBeatLoop();
       if (!isPlaying) return;
       const bpm = estimateTrackTempoBpm(playlist[currentIndex]);
-      const beatMs = Math.round((60 / bpm) * 1000);
+      // 8 кадрів = 1 повний рух (2 удари ритму) -> час на один кадр:
+      const frameMs = Math.max(55, Math.round(((60 / bpm) * 2000) / SPRITE_FRAMES));
 
       beatTimer = setInterval(() => {
         if (!isPlaying || audio.paused) return;
-        gifFrameToggle = !gifFrameToggle;
-        const tilt = gifFrameToggle ? "translateY(-1px) rotate(-1.5deg)" : "translateY(0px) rotate(1.5deg)";
-        if (npGifEl && npGifEl.style.display !== "none") {
-          npGifEl.style.transform = tilt;
-        }
-      }, beatMs);
+        spriteFrame = (spriteFrame + 1) % SPRITE_FRAMES;
+        drawSpriteFrame(spriteFrame);
+      }, frameMs);
     }
 
     audio.addEventListener("play", () => {
