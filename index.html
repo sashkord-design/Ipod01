@@ -827,7 +827,7 @@
 
     function triggerGifFadeIn() {
       if (!npSpriteEl) return;
-      drawSpriteFrame(spriteFrame);
+      if (spriteReady) drawSpriteFrame(spriteFrame);
       npSpriteEl.classList.add("fade-in");
     }
 
@@ -983,12 +983,9 @@
     let volumeHudTimer = null;
 
 
-    setPlayerVolume(0.8);
-    if (volumeHudEl) volumeHudEl.classList.remove("visible");
-
     let targetVolume = 0.8;
 
-    function setPlayerVolume(val) {
+    function setPlayerVolume(val, showHud = true) {
       targetVolume = Math.max(0, Math.min(1, Math.round(val * 100) / 100));
       try {
         audio.volume = targetVolume;
@@ -996,7 +993,7 @@
       const pct = Math.round(targetVolume * 100);
       if (volumeFillEl) volumeFillEl.style.width = `${pct}%`;
       if (volumePctEl) volumePctEl.textContent = `${pct}%`;
-      if (volumeHudEl) {
+      if (volumeHudEl && showHud) {
         volumeHudEl.classList.add("visible");
         clearTimeout(volumeHudTimer);
         volumeHudTimer = setTimeout(() => {
@@ -1004,6 +1001,9 @@
         }, 1400);
       }
     }
+
+    setPlayerVolume(0.8, false);
+    if (volumeHudEl) volumeHudEl.classList.remove("visible");
 
     function handleWheelStep(deltaSteps) {
       if (!deltaSteps) return;
