@@ -763,8 +763,12 @@
 
         item.addEventListener("click", () => {
           selectedIndex = idx;
-          playTrack(idx);
-          setViewMode("nowPlaying");
+          if (idx === currentIndex && audio.src && !audio.paused) {
+            setViewMode("nowPlaying");
+          } else {
+            playTrack(idx);
+            setViewMode("nowPlaying");
+          }
         });
 
         trackListEl.appendChild(item);
@@ -985,14 +989,26 @@
 
     let targetVolume = 0.8;
 
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+    function applyVolumeToAudio() {
+      try {
+        audio.muted = targetVolume <= 0.001;
+        if (!isIOS) {
+          audio.volume = targetVolume;
+        }
+      } catch (_) {}
+    }
+
     function setPlayerVolume(val, showHud = true) {
       targetVolume = Math.max(0, Math.min(1, Math.round(val * 100) / 100));
-      try {
-        audio.volume = targetVolume;
-      } catch (_) {}
+      applyVolumeToAudio();
       const pct = Math.round(targetVolume * 100);
       if (volumeFillEl) volumeFillEl.style.width = `${pct}%`;
-      if (volumePctEl) volumePctEl.textContent = `${pct}%`;
+      if (volumePctEl) {
+        volumePctEl.textContent = isIOS ? `${pct}% (апарат.)` : `${pct}%`;
+      }
       if (volumeHudEl && showHud) {
         volumeHudEl.classList.add("visible");
         clearTimeout(volumeHudTimer);
@@ -1089,10 +1105,10 @@
       const str = `${track?.title || ""} ${track?.artist || ""}`.toLowerCase();
       let hash = 0;
       for (let i = 0; i < str.length; i++) {
-        hash = (hash * 31 + str.charCodeAt(i)) % 1000;
+        hash = (hash * 131 + str.charCodeAt(i)) % 10000;
       }
-      // Темп від 85 BPM (повільні) до 140 BPM (швидкі)
-      return 85 + (hash % 56);
+      // Помітний контраст між повільними (~70 BPM) та швидкими (~170 BPM) треками
+      return 70 + (hash % 101);
     }
 
     function stopBeatLoop() {
@@ -1117,7 +1133,11 @@
     }
 
     audio.addEventListener("play", () => {
+      applyVolumeToAudio();
       startBeatLoop();
+    });
+    audio.addEventListener("loadedmetadata", () => {
+      applyVolumeToAudio();
     });
     audio.addEventListener("pause", () => {
       stopBeatLoop();
