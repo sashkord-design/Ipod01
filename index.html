@@ -58,7 +58,6 @@
       justify-content: center;
     }
 
-    /* Fallback realistic iPod body if Ipod.png is missing */
     .ipod-fallback-body {
       position: absolute;
       inset: 0;
@@ -86,7 +85,6 @@
       display: block;
     }
 
-    /* Screen positioned inside Ipod.png transparent window */
     .ipod-screen {
       position: absolute;
       top: 4.4%;
@@ -106,44 +104,6 @@
       display: none;
     }
 
-    .screen-header .status-right {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 10px;
-      color: var(--turquoise-dark);
-    }
-
-    .battery {
-      width: 18px;
-      height: 9px;
-      border: 1px solid #475569;
-      border-radius: 2px;
-      padding: 1px;
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-
-    .battery::after {
-      content: "";
-      position: absolute;
-      right: -3px;
-      top: 2px;
-      width: 2px;
-      height: 3px;
-      background: #475569;
-      border-radius: 0 1px 1px 0;
-    }
-
-    .battery-level {
-      width: 80%;
-      height: 100%;
-      background: #22c55e;
-      border-radius: 1px;
-    }
-
-    /* Playlist view */
     .track-list {
       flex: 1;
       overflow-y: auto;
@@ -258,7 +218,6 @@
       opacity: 1;
     }
 
-    /* Now playing view */
     .now-playing {
       flex: 1;
       display: none;
@@ -337,7 +296,6 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Click wheel hotspots positioned over Ipod.png wheel */
     .wheel-layer {
       position: absolute;
       top: 52.2%;
@@ -387,7 +345,7 @@
     .btn-prev { left: 0; top: 26%; width: 28%; height: 48%; }
     .btn-next { right: 0; top: 26%; width: 28%; height: 48%; }
 
-.btn-center {
+    .btn-center {
       top: 30%;
       left: 30%;
       width: 40%;
@@ -408,143 +366,14 @@
       box-shadow: inset 0 2px 5px rgba(255, 255, 255, 0.7);
     }
 
-    /* Controls below iPod */
-    .controls-panel {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      max-width: 420px;
-    }
-
-    .action-btn {
-      border: 1px solid #00a8a8;
-      background: #ffffff;
-      color: #007f7f;
-      padding: 8px 14px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .action-btn:hover {
-      background: #e0f7f7;
-    }
-
-    .action-btn.active {
-      background: #00a8a8;
-      color: #ffffff;
-    }
-
-    .hint {
-      font-size: 12px;
-      color: var(--text-muted);
-      text-align: center;
-      max-width: 400px;
-      line-height: 1.45;
-    }
-
     #fileInput {
       display: none;
-    }
-
-    .upload-panel {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      margin-top: 2px;
-      z-index: 10;
-    }
-
-    .upload-btn {
-      border: 1px solid var(--turquoise);
-      background: #ffffff;
-      color: var(--turquoise-dark);
-      padding: 7px 14px;
-      border-radius: 99px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-      transition: all 0.15s ease;
-    }
-
-    .upload-btn:active {
-      transform: scale(0.97);
-      background: var(--turquoise-soft);
-    }
-
-    .upload-btn:disabled {
-      opacity: 0.6;
-      cursor: default;
-    }
-
-    .upload-status {
-      font-size: 11px;
-      color: var(--text-muted);
-      min-height: 14px;
-      text-align: center;
-    }
-
-    .volume-hud {
-      position: absolute;
-      left: 12%;
-      right: 12%;
-      bottom: 10px;
-      background: rgba(255, 255, 255, 0.94);
-      border: 1px solid #b2ebeb;
-      border-radius: 6px;
-      padding: 5px 8px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
-      display: none;
-      flex-direction: column;
-      gap: 3px;
-      z-index: 8;
-    }
-
-    .volume-hud.visible {
-      display: flex;
-    }
-
-    .volume-hud-label {
-      font-size: 9px;
-      font-weight: 700;
-      color: var(--turquoise-dark);
-      display: flex;
-      justify-content: space-between;
-    }
-
-    .volume-hud-track {
-      width: 100%;
-      height: 6px;
-      background: #e6f7f7;
-      border-radius: 99px;
-      overflow: hidden;
-      border: 1px solid #b2ebeb;
-    }
-
-    .volume-hud-fill {
-      height: 100%;
-      width: 80%;
-      background: linear-gradient(90deg, #00c4c4, #009999);
-      transition: width 0.08s linear;
     }
   </style>
 </head>
 <body>
-
   <div class="ipod-stage" id="ipodStage">
-    <!-- Резервний корпус iPod (показується лише якщо Ipod.png не знайдено) -->
     <div class="ipod-fallback-body" id="fallbackBody"></div>
-
-    <!-- Екран iPod -->
     <div class="ipod-screen">
       <div class="screen-header">
         <span id="headerTitle">iPod</span>
@@ -555,10 +384,8 @@
         </div>
       </div>
 
-      <!-- Список пісень -->
       <div class="track-list" id="trackList"></div>
 
-      <!-- Екран "Зараз грає" -->
       <div class="now-playing" id="nowPlaying">
         <div class="np-meta">
           <div class="np-title" id="npTitle">Оберіть трек</div>
@@ -579,19 +406,8 @@
           </div>
         </div>
       </div>
-      <!-- Індикатор гучності при прокручуванні колеса -->
-      <div class="volume-hud" id="volumeHud">
-        <div class="volume-hud-label">
-          <span>VOLUME</span>
-          <span id="volumePct">80%</span>
-        </div>
-        <div class="volume-hud-track">
-          <div class="volume-hud-fill" id="volumeFill"></div>
-        </div>
-      </div>
     </div>
 
-    <!-- Ваш файл Ipod.png з прозорим екраном -->
     <img
       src="Ipod.png"
       alt="iPod"
@@ -602,7 +418,6 @@
       onerror="this.style.display='none';"
     />
 
-    <!-- Клік-колесо (Click Wheel) -->
     <div class="wheel-layer" id="wheelLayer">
       <div class="wheel-fallback-visual" id="wheelFallback">
         <span class="lbl-menu">MENU</span>
@@ -614,23 +429,16 @@
       <button class="wheel-btn btn-prev" id="btnPrev" title="Попередній трек / Перемотка назад"></button>
       <button class="wheel-btn btn-next" id="btnNext" title="Наступний трек / Перемотка вперед"></button>
       <button class="wheel-btn btn-play" id="btnPlay" title="Відтворення / Пауза"></button>
-      <button class="wheel-btn btn-center" id="btnCenter" title="Вибрати / Відкрити трек">
+      <button class="wheel-btn btn-center" id="btnCenter" title="Додати трек">
         <div class="center-fallback" id="centerFallback"></div>
       </button>
     </div>
   </div>
 
-
-
   <input type="file" id="fileInput" accept="audio/mpeg,audio/mp3,audio/*" />
-
   <audio id="audioPlayer" preload="metadata"></audio>
 
   <script>
-    // =========================================================================
-    // СПИСОК ВАШИХ ПІСЕНЬ ДЛЯ GITHUB
-    // Покладіть ваші аудіофайли в папку "" поруч із цим index.html
-    // =========================================================================
     const INITIAL_PLAYLIST = [
       { title: "Big TV", artist: "White Lies", src: "White Lies. Big TV.mp3" },
       { title: "Sacrilege", artist: "Yeah Yeah Yeahs", src: "Yeah Yeah Yeahs. Sacrilege.mp3" },
@@ -652,7 +460,7 @@
     let currentIndex = 0;
     let isShuffle = false;
     let isPlaying = false;
-    let viewMode = "list"; // "list" | "nowPlaying"
+    let viewMode = "list";
 
     const audio = document.getElementById("audioPlayer");
     const trackListEl = document.getElementById("trackList");
@@ -678,6 +486,7 @@
       spriteReady = true;
       drawSpriteFrame(spriteFrame);
     };
+
     function drawSpriteFrame(frameIdx) {
       if (!spriteReady || !npSpriteEl || !spriteCtx) return;
       const fw = spriteImg.naturalWidth / SPRITE_COLS;
@@ -691,36 +500,25 @@
       spriteCtx.clearRect(0, 0, npSpriteEl.width, npSpriteEl.height);
       spriteCtx.drawImage(spriteImg, col * fw, row * fh, fw, fh, 0, 0, npSpriteEl.width, npSpriteEl.height);
     }
+
     const progressBarEl = document.getElementById("progressBar");
     const progressFillEl = document.getElementById("progressFill");
     const currentTimeEl = document.getElementById("currentTime");
     const durationTimeEl = document.getElementById("durationTime");
 
-
-    // Розумний розбір імені файлу (Виконавець. Назва або Виконавець - Назва)
     function parseTrackFilename(filename) {
       const clean = filename.replace(/\.[^/.]+$/, "").trim();
-
       if (clean.toLowerCase() === "roy orbison cry") {
         return { artist: "Roy Orbison", title: "Cry" };
       }
-
       if (clean.includes(" - ")) {
         const parts = clean.split(" - ");
-        return {
-          artist: parts[0].trim(),
-          title: parts.slice(1).join(" - ").trim()
-        };
+        return { artist: parts[0].trim(), title: parts.slice(1).join(" - ").trim() };
       }
-
       const dotIndex = clean.indexOf(".");
       if (dotIndex > 0) {
-        return {
-          artist: clean.slice(0, dotIndex).trim(),
-          title: clean.slice(dotIndex + 1).trim()
-        };
+        return { artist: clean.slice(0, dotIndex).trim(), title: clean.slice(dotIndex + 1).trim() };
       }
-
       return { artist: "Локальний трек", title: clean };
     }
 
@@ -744,7 +542,6 @@
         const title = document.createElement("div");
         title.className = "track-title";
         title.textContent = track.title;
-
         topRow.appendChild(title);
 
         if (idx === currentIndex && isPlaying) {
@@ -818,15 +615,9 @@
       npStatusEl.classList.toggle("visible", Boolean(text));
     }
 
-    let isGifPaused = false;
-
     function setGifPaused(paused) {
-      isGifPaused = paused;
-      if (paused) {
-        stopBeatLoop();
-      } else if (isPlaying) {
-        startBeatLoop();
-      }
+      if (paused) stopBeatLoop();
+      else if (isPlaying) startBeatLoop();
     }
 
     function triggerGifFadeIn() {
@@ -882,24 +673,17 @@
       if (playlist.length <= 1) return 0;
       if (isShuffle) {
         let next = Math.floor(Math.random() * playlist.length);
-        while (next === currentIndex) {
-          next = Math.floor(Math.random() * playlist.length);
-        }
+        while (next === currentIndex) next = Math.floor(Math.random() * playlist.length);
         return next;
       }
       return (currentIndex + 1) % playlist.length;
     }
 
-    function nextTrack() {
-      playTrack(getNextIndex());
-    }
+    function nextTrack() { playTrack(getNextIndex()); }
 
     function prevTrack() {
-      if (audio.currentTime > 3) {
-        audio.currentTime = 0;
-      } else {
-        playTrack(currentIndex - 1);
-      }
+      if (audio.currentTime > 3) audio.currentTime = 0;
+      else playTrack(currentIndex - 1);
     }
 
     function moveSelection(delta) {
@@ -908,7 +692,6 @@
       renderPlaylist();
     }
 
-    // Audio events
     audio.addEventListener("timeupdate", () => {
       const pct = audio.duration ? (audio.currentTime / audio.duration) * 100 : 0;
       progressFillEl.style.width = `${pct}%`;
@@ -916,29 +699,18 @@
       durationTimeEl.textContent = formatTime(audio.duration);
     });
 
-    audio.addEventListener("loadedmetadata", () => {
-      durationTimeEl.textContent = formatTime(audio.duration);
-    });
-
-    audio.addEventListener("canplay", () => {
-      if (!audio.error) setStatus("");
-    });
-
+    audio.addEventListener("canplay", () => { if (!audio.error) setStatus(""); });
     audio.addEventListener("playing", () => {
       isPlaying = true;
       setStatus("");
+      setGifPaused(false);
       updateNowPlayingUI();
       renderPlaylist();
     });
 
     audio.addEventListener("error", () => {
       const errCode = audio.error ? audio.error.code : 0;
-      const map = {
-        1: "Aborted",
-        2: "Network error",
-        3: "Decode error",
-        4: "Unsupported format"
-      };
+      const map = { 1: "Aborted", 2: "Network error", 3: "Decode error", 4: "Unsupported format" };
       setStatus(map[errCode] || `Error ${errCode}`);
       isPlaying = false;
       updateNowPlayingUI();
@@ -953,10 +725,6 @@
       }
     });
 
-    audio.addEventListener("playing", () => {
-      setGifPaused(false);
-    });
-
     audio.addEventListener("ended", nextTrack);
 
     progressBarEl.addEventListener("click", (e) => {
@@ -966,85 +734,29 @@
       audio.currentTime = Math.max(0, Math.min(1, pct)) * audio.duration;
     });
 
-    // Click Wheel buttons
     document.getElementById("btnMenu").addEventListener("click", () => {
       setViewMode(viewMode === "nowPlaying" ? "list" : "nowPlaying");
     });
-
     document.getElementById("btnPlay").addEventListener("click", togglePlayPause);
     document.getElementById("btnNext").addEventListener("click", nextTrack);
     document.getElementById("btnPrev").addEventListener("click", prevTrack);
-
     document.getElementById("btnCenter").addEventListener("click", (e) => {
       e.stopPropagation();
       if (fileInput) fileInput.click();
     });
 
-    // Гучність і прокрутка колеса (миша + тач-обертання по колу)
-    const volumeHudEl = document.getElementById("volumeHud");
-    const volumeFillEl = document.getElementById("volumeFill");
-    const volumePctEl = document.getElementById("volumePct");
-    let volumeHudTimer = null;
-
-
-    let targetVolume = 0.8;
-
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-
-    function applyVolumeToAudio() {
-      try {
-        audio.muted = targetVolume <= 0.001;
-        if (!isIOS) {
-          audio.volume = targetVolume;
-        }
-      } catch (_) {}
-    }
-
-    function setPlayerVolume(val, showHud = true) {
-      targetVolume = Math.max(0, Math.min(1, Math.round(val * 100) / 100));
-      applyVolumeToAudio();
-      const pct = Math.round(targetVolume * 100);
-      if (volumeFillEl) volumeFillEl.style.width = `${pct}%`;
-      if (volumePctEl) {
-        volumePctEl.textContent = isIOS ? `${pct}% (апарат.)` : `${pct}%`;
-      }
-      if (volumeHudEl && showHud) {
-        volumeHudEl.classList.add("visible");
-        clearTimeout(volumeHudTimer);
-        volumeHudTimer = setTimeout(() => {
-          volumeHudEl.classList.remove("visible");
-        }, 1400);
-      }
-    }
-
-    setPlayerVolume(0.8, false);
-    if (volumeHudEl) volumeHudEl.classList.remove("visible");
-
-    function handleWheelStep(deltaSteps) {
-      if (!deltaSteps) return;
-      if (viewMode === "nowPlaying") {
-        // Плавний крок 5% за кожен сегмент, від 0% до 100%
-        setPlayerVolume(targetVolume + deltaSteps * 0.05);
-      } else {
-        moveSelection(deltaSteps > 0 ? 1 : -1);
-      }
-    }
-
-    // Mouse wheel scroll on Click Wheel (with throttle for menu so it's not too fast)
+    // Прокручування колеса працює лише для навігації по списку треків
     let lastWheelScrollTime = 0;
     document.getElementById("wheelLayer").addEventListener("wheel", (e) => {
       e.preventDefault();
+      if (viewMode !== "list") return;
       const now = performance.now();
-      const minGap = viewMode === "list" ? 90 : 35;
-      if (now - lastWheelScrollTime < minGap) return;
+      if (now - lastWheelScrollTime < 90) return;
       lastWheelScrollTime = now;
       const dir = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-      if (!dir) return;
-      handleWheelStep(dir > 0 ? 1 : -1);
+      if (dir) moveSelection(dir > 0 ? 1 : -1);
     }, { passive: false });
 
-    // Touch / pointer circular rotation on Click Wheel (ignoring center button)
     const wheelLayerEl = document.getElementById("wheelLayer");
     let wheelLastAngle = null;
     let wheelAngleAccum = 0;
@@ -1052,37 +764,28 @@
 
     function getWheelAngle(clientX, clientY) {
       const rect = wheelLayerEl.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      return Math.atan2(clientY - cy, clientX - cx);
+      return Math.atan2(clientY - (rect.top + rect.height / 2), clientX - (rect.left + rect.width / 2));
     }
 
     wheelLayerEl.addEventListener("pointerdown", (e) => {
       if (e.target && e.target.closest("#btnCenter")) return;
+      if (viewMode !== "list") return;
       wheelActivePointer = e.pointerId;
       wheelLastAngle = getWheelAngle(e.clientX, e.clientY);
       wheelAngleAccum = 0;
     });
 
     wheelLayerEl.addEventListener("pointermove", (e) => {
-      if (wheelActivePointer !== e.pointerId || wheelLastAngle === null) return;
+      if (wheelActivePointer !== e.pointerId || wheelLastAngle === null || viewMode !== "list") return;
       const angle = getWheelAngle(e.clientX, e.clientY);
       let diff = angle - wheelLastAngle;
       if (diff > Math.PI) diff -= Math.PI * 2;
       if (diff < -Math.PI) diff += Math.PI * 2;
       wheelLastAngle = angle;
       wheelAngleAccum += diff;
-
-      // Для меню — більший поріг (~25°), щоб не літало; для гучності — плавніший (~10°)
-      const stepRad = viewMode === "list" ? 0.44 : 0.18;
-      while (wheelAngleAccum >= stepRad) {
-        handleWheelStep(1);
-        wheelAngleAccum -= stepRad;
-      }
-      while (wheelAngleAccum <= -stepRad) {
-        handleWheelStep(-1);
-        wheelAngleAccum += stepRad;
-      }
+      const stepRad = 0.44;
+      while (wheelAngleAccum >= stepRad) { moveSelection(1); wheelAngleAccum -= stepRad; }
+      while (wheelAngleAccum <= -stepRad) { moveSelection(-1); wheelAngleAccum += stepRad; }
     });
 
     const releaseWheelPointer = () => {
@@ -1093,38 +796,23 @@
     wheelLayerEl.addEventListener("pointerup", releaseWheelPointer);
     wheelLayerEl.addEventListener("pointercancel", releaseWheelPointer);
 
-    // =========================================================================
-    // СИНХРОНІЗАЦІЯ РУХУ GIF ПІД РИТМ ПІСНІ (БЕЗ БЛОКУВАННЯ ЗВУКУ)
-    // =========================================================================
-    // Web Audio createMediaElementSource для зовнішніх MP3 (Supabase/GitHub)
-    // може забирати звук або падати через CORS, тому аудіо йде напряму в <audio>,
-    // а GIF отримує легкий ритмічний нахил без "гумового" масштабування.
     let beatTimer = null;
-
     function estimateTrackTempoBpm(track) {
       const str = `${track?.title || ""} ${track?.artist || ""}`.toLowerCase();
       let hash = 0;
-      for (let i = 0; i < str.length; i++) {
-        hash = (hash * 131 + str.charCodeAt(i)) % 10000;
-      }
-      // Помітний контраст між повільними (~70 BPM) та швидкими (~170 BPM) треками
+      for (let i = 0; i < str.length; i++) hash = (hash * 131 + str.charCodeAt(i)) % 10000;
       return 70 + (hash % 101);
     }
 
     function stopBeatLoop() {
-      if (beatTimer) {
-        clearInterval(beatTimer);
-        beatTimer = null;
-      }
+      if (beatTimer) { clearInterval(beatTimer); beatTimer = null; }
     }
 
     function startBeatLoop() {
       stopBeatLoop();
       if (!isPlaying) return;
       const bpm = estimateTrackTempoBpm(playlist[currentIndex]);
-      // 8 кадрів = 1 повний рух (2 удари ритму) -> час на один кадр:
       const frameMs = Math.max(55, Math.round(((60 / bpm) * 2000) / SPRITE_FRAMES));
-
       beatTimer = setInterval(() => {
         if (!isPlaying || audio.paused) return;
         spriteFrame = (spriteFrame + 1) % SPRITE_FRAMES;
@@ -1132,65 +820,14 @@
       }, frameMs);
     }
 
-    audio.addEventListener("play", () => {
-      applyVolumeToAudio();
-      startBeatLoop();
-    });
-    audio.addEventListener("loadedmetadata", () => {
-      applyVolumeToAudio();
-    });
-    audio.addEventListener("pause", () => {
-      stopBeatLoop();
-    });
-    audio.addEventListener("ended", () => {
-      stopBeatLoop();
-    });
+    audio.addEventListener("play", () => { startBeatLoop(); });
+    audio.addEventListener("pause", () => { stopBeatLoop(); });
+    audio.addEventListener("ended", () => { stopBeatLoop(); });
 
-    // Keyboard controls
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowDown") {
-        e.preventDefault();
-        if (viewMode === "list") moveSelection(1);
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
-        if (viewMode === "list") moveSelection(-1);
-      } else if (e.key === "ArrowRight") {
-        e.preventDefault();
-        nextTrack();
-      } else if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        prevTrack();
-      } else if (e.key === "Enter") {
-        if (viewMode === "list") {
-          playTrack(selectedIndex);
-          setViewMode("nowPlaying");
-        } else {
-          togglePlayPause();
-        }
-      } else if (e.key === " ") {
-        e.preventDefault();
-        togglePlayPause();
-      } else if (e.key === "Escape") {
-        setViewMode("list");
-      }
-    });
-
-
-    // =========================================================================
-    // SUPABASE: СПІЛЬНИЙ ПЛЕЙЛИСТ
-    // =========================================================================
     const SUPABASE_URL = "https://mtxyodhtsdntdshtwhxa.supabase.co";
     const SUPABASE_KEY = "sb_publishable_1PholLGw01iE21pzes4pUw_Kr8FkzSQ";
-    const supabaseClient = window.supabase
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
-      : null;
-
+    const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
     const fileInput = document.getElementById("fileInput");
-    const uploadStatus = document.getElementById("uploadStatus");
-
-    function setUploadStatus(msg) {
-      if (uploadStatus) uploadStatus.textContent = msg || "";
-    }
 
     async function loadSharedTracks() {
       if (!supabaseClient) return;
@@ -1199,80 +836,47 @@
           .from("tracks")
           .select("id, title, artist, audio_url, created_at")
           .order("created_at", { ascending: true });
-
-        if (error) {
-          console.warn("Supabase load error:", error.message);
-          return;
-        }
-        if (data && data.length > 0) {
-          const remoteTracks = data.map((t) => ({
-            title: t.title,
-            artist: t.artist,
-            src: t.audio_url
-          }));
-          // Додаємо спільні треки до початкового списку без дублювання URL
-          const existingSrc = new Set(INITIAL_PLAYLIST.map((t) => t.src));
-          const uniqueRemote = remoteTracks.filter((t) => !existingSrc.has(t.src));
-          playlist = [...INITIAL_PLAYLIST, ...uniqueRemote];
-          headerTitleEl.textContent = `iPod (${playlist.length})`;
-          renderPlaylist();
-          updateNowPlayingUI();
-        }
-      } catch (e) {
-        console.warn("Failed to load shared tracks:", e);
-      }
+        if (error || !data || !data.length) return;
+        const existingSrc = new Set(INITIAL_PLAYLIST.map((t) => t.src));
+        const remoteTracks = data
+          .map((t) => ({ title: t.title, artist: t.artist, src: t.audio_url }))
+          .filter((t) => !existingSrc.has(t.src));
+        playlist = [...INITIAL_PLAYLIST, ...remoteTracks];
+        headerTitleEl.textContent = `iPod (${playlist.length})`;
+        renderPlaylist();
+        updateNowPlayingUI();
+      } catch (_) {}
     }
 
     if (fileInput) {
-
       fileInput.addEventListener("change", async (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file || !supabaseClient) return;
-
         const { artist, title } = parseTrackFilename(file.name);
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
         const storagePath = `${Date.now()}_${safeName}`;
-
-        setUploadStatus(`Завантаження "${title}"...`);
-
         try {
-          // 1. Завантажуємо аудіофайл у bucket "tracks"
           const { error: upErr } = await supabaseClient.storage
             .from("tracks")
             .upload(storagePath, file, { cacheControl: "3600", upsert: false });
-
           if (upErr) throw upErr;
-
-          // 2. Отримуємо публічне посилання
-          const { data: pubData } = supabaseClient.storage
-            .from("tracks")
-            .getPublicUrl(storagePath);
-
+          const { data: pubData } = supabaseClient.storage.from("tracks").getPublicUrl(storagePath);
           const publicUrl = pubData.publicUrl;
-
-          // 3. Зберігаємо запис у таблицю "tracks"
           const { error: dbErr } = await supabaseClient
             .from("tracks")
             .insert([{ title, artist, audio_url: publicUrl }]);
-
           if (dbErr) throw dbErr;
-
-          // 4. Оновлюємо список у плеєрі
           playlist.push({ title, artist, src: publicUrl });
           headerTitleEl.textContent = `iPod (${playlist.length})`;
           renderPlaylist();
-          setUploadStatus(`Додано: ${artist} — ${title}`);
-          setTimeout(() => setUploadStatus(""), 4000);
         } catch (err) {
-          console.error(err);
-          setUploadStatus(`Помилка: ${err.message || "не вдалося завантажити"}`);
+          setStatus(`Помилка: ${err.message || "не вдалося завантажити"}`);
         } finally {
           fileInput.value = "";
         }
       });
     }
 
-    // Initialize
     headerTitleEl.textContent = `iPod (${playlist.length})`;
     renderPlaylist();
     updateNowPlayingUI();
